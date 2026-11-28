@@ -15,6 +15,7 @@
   "composerClose": "Закрыть и отменить комментарий",
   "pasteTooLarge": "Изображение слишком большое (макс. 4 МБ)",
   "pasteRemove": "Убрать приложенное изображение",
+  "charCountHint": "Рекомендуется до 300 символов",
   "templatesLabel": "Шаблоны",
   "templateAlignDesign": "Выровнять по дизайну",
   "templateReduceSpacing": "Уменьшить отступы",

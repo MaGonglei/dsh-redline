@@ -469,12 +469,17 @@ kbd {
 .prompt-input:focus-within { box-shadow: 0 0 0 1px var(--n-400), 0 0 0 4px var(--n-100); }
 .prompt-input textarea {
   all: unset; display: block; width: 100%;
-  min-height: 20px; max-height: 200px; overflow-y: auto;
+  min-height: 20px; max-height: 320px; overflow-y: auto;
   color: var(--n-950); font: inherit; letter-spacing: inherit; line-height: 1.5rem;
   white-space: pre-wrap; word-break: break-word;
 }
 .prompt-input textarea::placeholder { color: var(--n-500); }
 .prompt-input textarea:disabled { opacity: 0.6; }
+.lr-char-count {
+  justify-self: end; font-size: 10px; color: var(--n-500);
+  font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.lr-char-count.over { color: var(--warn); }
 .prompt-actions { display: flex; align-items: center; justify-content: space-between; }
 .prompt-extras { display: flex; gap: 4px; }
 .paste-chip { display: flex; align-items: center; gap: 6px; padding: 8px 8px 0; }

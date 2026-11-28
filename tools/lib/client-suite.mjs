@@ -53,6 +53,8 @@ const REQUIRED_OVERLAY_SYMBOLS = [
   "function pasteWorkerSource",
   "function decodePastedImageInWorker",
   "function bufferToBase64",
+  "function charCountState",
+  "function wireCommentGrowth",
   "const EDITABLE_PROPS",
   "const PROP_META",
   "const t = (key) =>"
@@ -1147,6 +1149,36 @@ export async function runClientSuite(harness, { pluginDir }) {
       "session cleanup missing");
   }
 
+  harness.section("client: overlay comment growth");
+  {
+    const stateOf = extractFunction(overlay, "charCountState");
+    const run = stateOf === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${stateOf}
+      return JSON.stringify([charCountState(0), charCountState(239), charCountState(240), charCountState(300), charCountState(301), charCountState(500)]);
+    }`, "charCountState")());
+    harness.eq("overlay: the char count appears past 80% of the recommendation and flags the overflow",
+      run,
+      [null, null, { text: "240 / 300", over: false }, { text: "300 / 300", over: false }, { text: "301 / 300", over: true }, { text: "500 / 300", over: true }]);
+    const wired = template.split("wireCommentGrowth(textarea);").length - 1;
+    harness.check("overlay: the growth wiring lands on the draft, group and pin panel composers", wired === 3, `wired=${wired}`);
+    const growBody = extractFunction(overlay, "wireCommentGrowth") ?? "";
+    harness.check("overlay: the growth wiring grows by scrollHeight and tracks the input event",
+      growBody.includes("scrollHeight") && growBody.includes('addEventListener("input"') && growBody.includes("charCountState("),
+      "growth body missing");
+    harness.check("overlay: the composer grows to the raised cap",
+      overlay.includes("max-height: 320px") && growBody.includes("Math.min(textarea.scrollHeight, 320)"),
+      "cap mismatch");
+    harness.includes("overlay: the char count carries the recommendation hint", overlay, ".lr-char-count");
+    harness.includes("overlay: the char count flags the overflow colour", overlay, ".lr-char-count.over");
+    const hint = template.includes('"charCountHint": "Recommended up to 300 characters"')
+      && template.includes('"charCountHint": "Recomendado até 300 caracteres"')
+      && template.includes('"charCountHint": "建议不超过 300 个字符"')
+      && template.includes('"charCountHint": "Рекомендуется до 300 символов"');
+    harness.check("overlay: the char count hint is translated in the four inline tables", hint, "hint missing");
+  }
+
   harness.section("client: overlay intro tour");
   {
     const stepsOf = extractFunction(overlay, "tourSteps");
@@ -1878,7 +1910,7 @@ return reanchorPin;
       return node;
     };
     const baseStubs = [el, (key) => key, { arrowUp: "icon-arrow", code: "icon-code" }, () => {}, () => null, () => 1];
-    const run = ready ? evaluateExpression(`(el, t, ICONS, mountShadow, anchorPoint, countSelectorMatches, locate, pinDimensions, renderTemplateRow, a11yAuditSection, a11yFixHandler, focusState, rootDiv, applyPanelPosition, wirePanelDrag, window, document, host, pin) => {
+    const run = ready ? evaluateExpression(`(el, t, ICONS, mountShadow, anchorPoint, countSelectorMatches, locate, pinDimensions, renderTemplateRow, a11yAuditSection, a11yFixHandler, focusState, rootDiv, applyPanelPosition, wirePanelDrag, wireCommentGrowth, window, document, host, pin) => {
 ${sources.join("\n")}
 let pinPanelNode = null;
 let openPinId = pin.id;
@@ -1886,7 +1918,7 @@ const pins = [pin];
 renderPinPanel(pin);
 return pinPanelNode;
 }`, "renderPinPanel") : undefined;
-    const render = (locateStub, pin) => run === undefined ? undefined : run(...baseStubs, locateStub, () => "10×10", () => null, () => null, { current: null }, { current: null }, el("div", {}), () => {}, () => {}, fakeWindow, { body: fakeBody }, fakeHost, pin);
+    const render = (locateStub, pin) => run === undefined ? undefined : run(...baseStubs, locateStub, () => "10×10", () => null, () => null, { current: null }, { current: null }, el("div", {}), () => {}, () => {}, () => {}, fakeWindow, { body: fakeBody }, fakeHost, pin);
     const positivePin = { id: "p1", comment: "", changes: [], textChange: null, selector: "p#lead", tag: "p", stale: false, component: "", rect: { x: 5, y: 6 }, status: "queued" };
     const negativePin = { id: "p1", comment: "", changes: [], textChange: null, selector: "p.gone", tag: "p", stale: true, component: "", rect: { x: 5, y: 6 }, status: "queued" };
     const positivePanel = render(() => leaf, positivePin);

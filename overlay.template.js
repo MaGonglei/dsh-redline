@@ -77,6 +77,7 @@
       "composerClose": "Close and cancel the comment",
       "pasteTooLarge": "Image too large (max 4 MB)",
       "pasteRemove": "Remove attached image",
+      "charCountHint": "Recommended up to 300 characters",
       "templatesLabel": "Templates",
       "templateAlignDesign": "Align with the design",
       "templateReduceSpacing": "Reduce spacing",
@@ -333,6 +334,7 @@
       "composerClose": "Fechar e cancelar o comentário",
       "pasteTooLarge": "Imagem grande demais (máx. 4 MB)",
       "pasteRemove": "Remover imagem anexada",
+      "charCountHint": "Recomendado até 300 caracteres",
       "templatesLabel": "Modelos",
       "templateAlignDesign": "Alinhar com o design",
       "templateReduceSpacing": "Reduzir espaçamento",
@@ -589,6 +591,7 @@
       "composerClose": "关闭并取消评论",
       "pasteTooLarge": "图片过大（上限 4 MB）",
       "pasteRemove": "移除附加图片",
+      "charCountHint": "建议不超过 300 个字符",
       "templatesLabel": "模板",
       "templateAlignDesign": "与设计对齐",
       "templateReduceSpacing": "减少间距",
@@ -845,6 +848,7 @@
       "composerClose": "Закрыть и отменить комментарий",
       "pasteTooLarge": "Изображение слишком большое (макс. 4 МБ)",
       "pasteRemove": "Убрать приложенное изображение",
+      "charCountHint": "Рекомендуется до 300 символов",
       "templatesLabel": "Шаблоны",
       "templateAlignDesign": "Выровнять по дизайну",
       "templateReduceSpacing": "Уменьшить отступы",
@@ -3802,6 +3806,35 @@
     renderDraft();
   }
 
+  function charCountState(len) {
+    const limit = 300;
+    if (len < limit * 0.8) return null;
+    return { text: `${len} / ${limit}`, over: len > limit };
+  }
+  function wireCommentGrowth(textarea) {
+    const count = el("span", { class: "lr-char-count", "aria-live": "polite" });
+    count.hidden = true;
+    count.title = t("charCountHint");
+    const update = () => {
+      const state = charCountState(textarea.value.length);
+      if (state === null) {
+        count.hidden = true;
+        return;
+      }
+      count.hidden = false;
+      count.textContent = state.text;
+      count.classList.toggle("over", state.over);
+    };
+    const grow = () => {
+      textarea.style.height = "auto";
+      textarea.style.height = `${Math.min(textarea.scrollHeight, 320)}px`;
+    };
+    const refresh = () => { grow(); update(); };
+    textarea.addEventListener("input", refresh);
+    textarea.parentNode.insertBefore(count, textarea.nextSibling);
+    refresh();
+  }
+
   function insertAtCaret(textarea, text) {
     const value = textarea.value ?? "";
     const start = textarea.selectionStart ?? value.length;
@@ -4005,6 +4038,7 @@
     fixedLayer.append(composerNode);
     applyPanelPosition(composerNode, "composer");
     wirePanelDrag(composerNode, "composer", placeComposerDefault);
+    wireCommentGrowth(textarea);
     textarea.focus({ preventScroll: true });
   }
 
@@ -4550,6 +4584,7 @@
     );
     fixedLayer.append(composer);
     groupComposerNode = composer;
+    wireCommentGrowth(textarea);
     textarea.focus({ preventScroll: true });
   }
   function openGroupComposer() {
@@ -5095,6 +5130,7 @@
     panel.style.top = `${top}px`;
     applyPanelPosition(panel, "pin");
     wirePanelDrag(panel, "pin", placePinDefault);
+    wireCommentGrowth(textarea);
   }
 
   function savePinComment(pin, textarea) {

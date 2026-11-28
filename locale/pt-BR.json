@@ -15,6 +15,7 @@
   "composerClose": "Fechar e cancelar o comentário",
   "pasteTooLarge": "Imagem grande demais (máx. 4 MB)",
   "pasteRemove": "Remover imagem anexada",
+  "charCountHint": "Recomendado até 300 caracteres",
   "templatesLabel": "Modelos",
   "templateAlignDesign": "Alinhar com o design",
   "templateReduceSpacing": "Reduzir espaçamento",
