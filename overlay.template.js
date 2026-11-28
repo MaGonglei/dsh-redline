@@ -1324,6 +1324,7 @@
       rect: target.rect,
       offsets: target.offsets,
       shot: null,
+      viewport: captureViewport(),
       status: "queued"
     };
   }
@@ -2131,6 +2132,7 @@
         rect,
         offsets: null,
         shot,
+        viewport: captureViewport(),
         status: "queued",
         at: Date.now()
       });
@@ -3855,6 +3857,10 @@
     return out;
   }
 
+  function captureViewport() {
+    return { w: window.innerWidth, h: window.innerHeight, scrollX: window.scrollX, scrollY: window.scrollY };
+  }
+
   function insertAtCaret(textarea, text) {
     const value = textarea.value ?? "";
     const start = textarea.selectionStart ?? value.length;
@@ -4112,6 +4118,7 @@
       pageUrl: PAGE_URL,
       rect: draft.rect,
       offsets: draft.offsets,
+      viewport: captureViewport(),
       shot,
       status: "queued",
       at: Date.now()
@@ -4149,7 +4156,8 @@
         pastedShot: p.pastedShot ?? null,
         groupId: p.groupId ?? null,
         viewportWidth: p.viewportWidth ?? null,
-        pseudo: p.pseudo ?? ""
+        pseudo: p.pseudo ?? "",
+        viewport: p.viewport ?? null
       }))
     };
     try {
@@ -4575,6 +4583,7 @@
         offsets: pick.offsets,
         shot: pick.shot,
         groupId,
+        viewport: captureViewport(),
         status: "queued",
         at: Date.now()
       });
@@ -5005,6 +5014,7 @@
             rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
             offsets: { ox: rect.width / 2, oy: rect.height / 2 },
             shot: null,
+            viewport: captureViewport(),
             status: "queued",
             at: Date.now()
           };
@@ -6519,6 +6529,7 @@
           pageUrl: PAGE_URL,
           rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
           offsets: { ox: rect.width / 2, oy: rect.height / 2 },
+          viewport: captureViewport(),
           status: "queued",
           at: Date.now()
         };

@@ -57,6 +57,7 @@ const REQUIRED_OVERLAY_SYMBOLS = [
   "function wireCommentGrowth",
   "function toastAction",
   "function visiblePseudos",
+  "function captureViewport",
   "const EDITABLE_PROPS",
   "const PROP_META",
   "const t = (key) =>"
@@ -1231,6 +1232,23 @@ export async function runClientSuite(harness, { pluginDir }) {
       && template.includes('"pseudoElement": "元素"') && template.includes('"pseudoElement": "Элемент"');
     harness.check("overlay: the pseudo element label is translated in the four inline tables", pseudoKeys, "pseudoElement keys missing");
     harness.includes("overlay: the pseudo row is styled", overlay, ".pseudo-row button.on");
+  }
+
+  harness.section("client: overlay window context");
+  {
+    const vpSrc = extractFunction(overlay, "captureViewport");
+    const run = vpSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`(window) => {
+      ${vpSrc}
+      return JSON.stringify([captureViewport()]);
+    }`, "captureViewport")({ innerWidth: 1280, innerHeight: 800, scrollX: 0, scrollY: 340 }));
+    harness.eq("overlay: the capture viewport reads the real frame and the scroll position",
+      run,
+      [{ w: 1280, h: 800, scrollX: 0, scrollY: 340 }]);
+    const stamped = template.split("viewport: captureViewport(),").length - 1;
+    harness.check("overlay: every pin creation stamps the capture viewport", stamped === 6, `stamped=${stamped}`);
+    harness.includes("overlay: the submitted payload carries the viewport snapshot", overlay, "viewport: p.viewport ?? null");
   }
 
   harness.section("client: overlay intro tour");
@@ -3399,6 +3417,7 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
         ],
         groupComposerNode: { querySelector: () => ({ value: "One comment for all three" }) },
         viewportPresetWidth: null,
+        captureViewport: () => ({ w: 1280, h: 800, scrollX: 0, scrollY: 0 }),
         crypto: { randomUUID: () => "uuid" },
         savePins: () => {},
         setGroupMode: () => {},
@@ -3425,6 +3444,9 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
       harness.check("overlay: the group comment is copied to every member",
         comments.length === 3 && comments.every((text) => text === "One comment for all three"),
         JSON.stringify(comments));
+      harness.check("overlay: group member pins carry the capture viewport",
+        created.every((pin) => pin.viewport !== null && typeof pin.viewport === "object" && pin.viewport.w === 1280 && pin.viewport.scrollY === 0),
+        JSON.stringify(created.map((pin) => pin.viewport)));
       harness.check("overlay: each group member captures its own crop",
         created.every((pin) => typeof pin.shot === "string" && pin.shot !== "") &&
         new Set(created.map((pin) => pin.shot)).size === 3 &&
@@ -5164,13 +5186,20 @@ return { focusState, timer: focusRepositionTimer };
     }
 
     {
-      const buildFn = extractFunction(overlay, "buildDuplicatePin") === undefined ? undefined : evaluateExpression(extractFunction(overlay, "buildDuplicatePin"), "buildDuplicatePin");
+      const buildSrc = extractFunction(overlay, "buildDuplicatePin");
+      const buildFn = buildSrc === undefined ? undefined : evaluateExpression(`(captureViewport) => {
+${buildSrc}
+return buildDuplicatePin;
+}`, "buildDuplicatePin")(() => ({ w: 1280, h: 800, scrollX: 0, scrollY: 0 }));
       const source = { id: "src-1", comment: "Align this", changes: [{ prop: "color", before: "#000000", after: "#111111" }, { prop: "font-size", before: "16px", after: "18px" }], pageUrl: "http://page/", selector: "#old", tag: "h1", rect: { x: 0, y: 0, w: 10, h: 10 }, shot: "old-shot" };
       const target = { selector: "#new", tag: "p", role: "button", label: "New label", text: "Body", component: "Card", rect: { x: 1, y: 2, w: 30, h: 40 }, offsets: { ox: 5, oy: 6 } };
       const readBeforeCalls = [];
       const readBefore = (prop) => { readBeforeCalls.push(prop); return prop === "color" ? "#ffffff" : "14px"; };
       const dup = buildFn === undefined ? undefined : buildFn(source, target, "new-id", readBefore);
       harness.check("overlay: the duplicate carries the injected fresh id", dup !== undefined && dup.id === "new-id" && dup.id !== source.id, JSON.stringify({ id: dup?.id }));
+      harness.check("overlay: the duplicate stamps its own capture viewport",
+        dup !== undefined && dup.viewport !== null && typeof dup.viewport === "object" && dup.viewport.w === 1280 && dup.viewport.scrollY === 0,
+        JSON.stringify(dup?.viewport ?? null));
       harness.check("overlay: the duplicate takes its own descriptor from the new element",
         dup !== undefined && dup.selector === "#new" && dup.tag === "p" && dup.label === "New label" && dup.component === "Card" &&
         JSON.stringify(dup.rect) === JSON.stringify(target.rect) && JSON.stringify(dup.offsets) === JSON.stringify(target.offsets),
@@ -5196,7 +5225,7 @@ return { focusState, timer: focusRepositionTimer };
         return dupSpan.includes('setMode("picking")') && dupSpan.includes('t("duplicateHint")');
       })(), "the duplicate must reuse setMode(\"picking\")");
       harness.check("overlay: the duplicate produces the standard pin shape and never the canvas shape",
-        dup !== undefined && JSON.stringify(Object.keys(dup).sort()) === JSON.stringify(["changes", "comment", "component", "id", "label", "offsets", "pageUrl", "rect", "role", "selector", "shot", "status", "tag", "text"]) &&
+        dup !== undefined && JSON.stringify(Object.keys(dup).sort()) === JSON.stringify(["changes", "comment", "component", "id", "label", "offsets", "pageUrl", "rect", "role", "selector", "shot", "status", "tag", "text", "viewport"]) &&
         dup.offsets !== null && overlay.includes('selector: "canvas:drawing"') && !(extractFunction(overlay, "buildDuplicatePin") ?? "").includes("canvas"),
         JSON.stringify(Object.keys(dup ?? {}).sort()));
       harness.check("overlay: the duplicate flag is spent before the branch does any work",

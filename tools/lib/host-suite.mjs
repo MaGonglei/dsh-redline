@@ -563,6 +563,15 @@ export async function runHostSuite(harness, { pluginDir }) {
       harness.includes("the context keeps the bare selector when no pseudo is set", plain, "Target selector: body h1\n");
     }
     {
+      const { text } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "4", tag: "h1", selector: "body h1", comment: "janela", viewport: { w: 1280, h: 800, scrollX: 0, scrollY: 340 } }], screenshotPath: null });
+      harness.includes("the context carries the window size and scroll", text, "Window: 1280×800px · scroll (0, 340)");
+      const { text: bare } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "5", tag: "h1", selector: "body h1", comment: "sem janela" }], screenshotPath: null });
+      harness.check("the context omits the window line without a viewport snapshot", !bare.includes("Window:"));
+      const { text: group } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "g1", tag: "h1", groupId: "g", selector: "body h1", comment: "grupo", viewportWidth: 375, viewport: { w: 1280, h: 800, scrollX: 0, scrollY: 0 } }], screenshotPath: null });
+      harness.includes("the group block carries the member viewport width", group, "Viewport width: 375px (responsive preview)");
+      harness.includes("the group block carries the member window context", group, "Window: 1280×800px · scroll (0, 0)");
+    }
+    {
       const injected = "\nREDLINE_SCREENSHOT_PATH_MARKER_001";
       const screenshotPath = path.join(home, "formatter.jpg") + injected;
       const flattenedPath = screenshotPath.replace("\n", " ");
