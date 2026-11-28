@@ -55,6 +55,7 @@ const REQUIRED_OVERLAY_SYMBOLS = [
   "function bufferToBase64",
   "function charCountState",
   "function wireCommentGrowth",
+  "function toastAction",
   "const EDITABLE_PROPS",
   "const PROP_META",
   "const t = (key) =>"
@@ -1177,6 +1178,25 @@ export async function runClientSuite(harness, { pluginDir }) {
       && template.includes('"charCountHint": "建议不超过 300 个字符"')
       && template.includes('"charCountHint": "Рекомендуется до 300 символов"');
     harness.check("overlay: the char count hint is translated in the four inline tables", hint, "hint missing");
+  }
+
+  harness.section("client: overlay pin delete undo");
+  {
+    const actionBody = extractFunction(overlay, "toastAction") ?? "";
+    harness.check("overlay: the toast action arms once, runs and dismisses itself",
+      actionBody.includes("pushToast(") && actionBody.includes("onAction") &&
+      actionBody.includes("action.disabled = true") && actionBody.includes("item.remove()"),
+      "toastAction body missing");
+    const idx = template.indexOf("toastAction(t(\"pinDeleted\")");
+    const excerpt = idx === -1 ? "" : template.slice(idx, idx + 300);
+    harness.check("overlay: the delete notice restores the pin in place and re-syncs the host",
+      excerpt.includes("pins.splice(Math.min(at, pins.length), 0, pin)") &&
+      excerpt.includes("savePins();") && excerpt.includes("renderPins();") && excerpt.includes("postSnapshot()"),
+      excerpt === "" ? "handler missing" : excerpt);
+    const undoKeys = template.includes('"undo": "Undo"') && template.includes('"undo": "Desfazer"')
+      && template.includes('"undo": "撤销"') && template.includes('"undo": "Отменить"');
+    harness.check("overlay: the undo label is translated in the four inline tables", undoKeys, "undo keys missing");
+    harness.includes("overlay: the toast action is styled", overlay, ".toast-action");
   }
 
   harness.section("client: overlay intro tour");

@@ -1045,6 +1045,13 @@ kbd {
   color: var(--n-900); white-space: nowrap;
 }
 .toast-info kbd, .settings-help kbd { background: var(--n-100); color: var(--n-700); }
+.toast-action {
+  flex: none; padding: 2px 9px; border-radius: 7px;
+  background: var(--n-100); color: var(--n-700); font: inherit;
+  transition: background-color 150ms ease;
+}
+.toast-action:hover { background: var(--n-200); }
+.toast-action:disabled { opacity: 0.5; }
 
 .tool, .icon-button, .toggle, .stop, .segmented button, .inbox-item, .composer-provider, .target-option {
   transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease;

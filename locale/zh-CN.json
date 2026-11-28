@@ -16,6 +16,7 @@
   "pasteTooLarge": "图片过大（上限 4 MB）",
   "pasteRemove": "移除附加图片",
   "charCountHint": "建议不超过 300 个字符",
+  "undo": "撤销",
   "templatesLabel": "模板",
   "templateAlignDesign": "与设计对齐",
   "templateReduceSpacing": "减少间距",

@@ -16,6 +16,7 @@
   "pasteTooLarge": "Imagem grande demais (máx. 4 MB)",
   "pasteRemove": "Remover imagem anexada",
   "charCountHint": "Recomendado até 300 caracteres",
+  "undo": "Desfazer",
   "templatesLabel": "Modelos",
   "templateAlignDesign": "Alinhar com o design",
   "templateReduceSpacing": "Reduzir espaçamento",

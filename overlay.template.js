@@ -78,6 +78,7 @@
       "pasteTooLarge": "Image too large (max 4 MB)",
       "pasteRemove": "Remove attached image",
       "charCountHint": "Recommended up to 300 characters",
+      "undo": "Undo",
       "templatesLabel": "Templates",
       "templateAlignDesign": "Align with the design",
       "templateReduceSpacing": "Reduce spacing",
@@ -335,6 +336,7 @@
       "pasteTooLarge": "Imagem grande demais (máx. 4 MB)",
       "pasteRemove": "Remover imagem anexada",
       "charCountHint": "Recomendado até 300 caracteres",
+      "undo": "Desfazer",
       "templatesLabel": "Modelos",
       "templateAlignDesign": "Alinhar com o design",
       "templateReduceSpacing": "Reduzir espaçamento",
@@ -592,6 +594,7 @@
       "pasteTooLarge": "图片过大（上限 4 MB）",
       "pasteRemove": "移除附加图片",
       "charCountHint": "建议不超过 300 个字符",
+      "undo": "撤销",
       "templatesLabel": "模板",
       "templateAlignDesign": "与设计对齐",
       "templateReduceSpacing": "减少间距",
@@ -849,6 +852,7 @@
       "pasteTooLarge": "Изображение слишком большое (макс. 4 МБ)",
       "pasteRemove": "Убрать приложенное изображение",
       "charCountHint": "Рекомендуется до 300 символов",
+      "undo": "Отменить",
       "templatesLabel": "Шаблоны",
       "templateAlignDesign": "Выровнять по дизайну",
       "templateReduceSpacing": "Уменьшить отступы",
@@ -5097,6 +5101,7 @@
         el("button", {
           class: "danger",
           onclick: () => {
+            const at = pins.indexOf(pin);
             pins = pins.filter((x) => x !== pin);
             savePins();
             openPinId = null;
@@ -5104,7 +5109,12 @@
             pinPanelNode = null;
             exitFocusMode();
             renderPins();
-            toast(t("pinDeleted"));
+            toastAction(t("pinDeleted"), t("undo"), () => {
+              pins.splice(Math.min(at, pins.length), 0, pin);
+              savePins();
+              renderPins();
+              void postSnapshot();
+            });
           }
         }, t("del"))
       ),
@@ -6610,6 +6620,19 @@
   function toast(text, ms = 2600) {
     mountShadow();
     pushToast(toastStack, text, ms, el);
+  }
+
+  function toastAction(text, actionLabel, onAction, ms = 6000) {
+    mountShadow();
+    const item = pushToast(toastStack, text, ms, el);
+    const action = el("button", { class: "toast-action", type: "button" }, actionLabel);
+    action.addEventListener("click", () => {
+      action.disabled = true;
+      onAction();
+      item.remove();
+    });
+    item.insertBefore(action, item.lastChild);
+    return item;
   }
 
   function closePanels() {
