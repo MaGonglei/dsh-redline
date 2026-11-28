@@ -79,6 +79,7 @@
       "pasteRemove": "Remove attached image",
       "charCountHint": "Recommended up to 300 characters",
       "undo": "Undo",
+      "pseudoElement": "Element",
       "templatesLabel": "Templates",
       "templateAlignDesign": "Align with the design",
       "templateReduceSpacing": "Reduce spacing",
@@ -337,6 +338,7 @@
       "pasteRemove": "Remover imagem anexada",
       "charCountHint": "Recomendado até 300 caracteres",
       "undo": "Desfazer",
+      "pseudoElement": "Elemento",
       "templatesLabel": "Modelos",
       "templateAlignDesign": "Alinhar com o design",
       "templateReduceSpacing": "Reduzir espaçamento",
@@ -595,6 +597,7 @@
       "pasteRemove": "移除附加图片",
       "charCountHint": "建议不超过 300 个字符",
       "undo": "撤销",
+      "pseudoElement": "元素",
       "templatesLabel": "模板",
       "templateAlignDesign": "与设计对齐",
       "templateReduceSpacing": "减少间距",
@@ -853,6 +856,7 @@
       "pasteRemove": "Убрать приложенное изображение",
       "charCountHint": "Рекомендуется до 300 символов",
       "undo": "Отменить",
+      "pseudoElement": "Элемент",
       "templatesLabel": "Шаблоны",
       "templateAlignDesign": "Выровнять по дизайну",
       "templateReduceSpacing": "Уменьшить отступы",
@@ -3839,6 +3843,18 @@
     refresh();
   }
 
+  function visiblePseudos(target) {
+    const out = [];
+    for (const pseudo of ["::before", "::after"]) {
+      const cs = getComputedStyle(target, pseudo);
+      const content = cs?.content;
+      if (content === undefined || content === "none" || content === "normal" || content === "") continue;
+      if (cs?.display === "none") continue;
+      out.push(pseudo);
+    }
+    return out;
+  }
+
   function insertAtCaret(textarea, text) {
     const value = textarea.value ?? "";
     const start = textarea.selectionStart ?? value.length;
@@ -4039,6 +4055,19 @@
       ),
       el("div", { class: "prompt-input" }, pasteChipNode, textarea, el("div", { class: "prompt-actions" }, el("div", { class: "prompt-extras" }, renderTemplateRow(textarea), shotToggle, dictateButton(textarea)), submit))
     );
+    const pseudoOptions = visiblePseudos(draft.anchorEl);
+    if (pseudoOptions.length > 0) {
+      const options = [["", t("pseudoElement")], ...pseudoOptions.map((p) => [p, p])];
+      const buttons = options.map(([value, label]) => {
+        const btn = el("button", { type: "button", class: value === draft.pseudo ? "on" : "" }, label);
+        btn.addEventListener("click", () => {
+          draft.pseudo = value;
+          for (const other of buttons) other.classList.toggle("on", other === btn);
+        });
+        return btn;
+      });
+      composerNode.insertBefore(el("div", { class: "pseudo-row" }, ...buttons), composerNode.querySelector(".prompt-input"));
+    }
     fixedLayer.append(composerNode);
     applyPanelPosition(composerNode, "composer");
     wirePanelDrag(composerNode, "composer", placeComposerDefault);
@@ -4054,6 +4083,7 @@
       selector: cssPath(target),
       label: quickLabel(target),
       component: reactComponentName(target),
+      pseudo: "",
       rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
       offsets: { ox: event ? event.clientX - rect.left : rect.width / 2, oy: event ? event.clientY - rect.top : rect.height / 2 }
     };
@@ -4087,6 +4117,7 @@
       at: Date.now()
     };
     if (viewportPresetWidth !== null) pin.viewportWidth = viewportPresetWidth;
+    if (draft.pseudo !== "") pin.pseudo = draft.pseudo;
     if (pastedShot !== null) pin.pastedShot = pastedShot;
     pins.push(pin);
     savePins();
@@ -4117,7 +4148,8 @@
         afterShot: p.afterShot ?? null,
         pastedShot: p.pastedShot ?? null,
         groupId: p.groupId ?? null,
-        viewportWidth: p.viewportWidth ?? null
+        viewportWidth: p.viewportWidth ?? null,
+        pseudo: p.pseudo ?? ""
       }))
     };
     try {
@@ -4316,7 +4348,7 @@
     else toast(t("cssCopyFailed"));
   }
   function copySelectorText(pin) {
-    const write = navigator.clipboard?.writeText(pin.selector);
+    const write = navigator.clipboard?.writeText(`${pin.selector}${typeof pin.pseudo === "string" ? pin.pseudo : ""}`);
     if (write && typeof write.then === "function") write.then(() => toast(t("selectorCopied"), 3200)).catch(() => toast(t("cssCopyFailed"), 3200));
     else toast(t("cssCopyFailed"), 3200);
   }

@@ -557,6 +557,12 @@ export async function runHostSuite(harness, { pluginDir }) {
       harness.includes("the context carries the text change", text, "a -> b");
     }
     {
+      const { text } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "2", tag: "h1", selector: "body h1", pseudo: "::before", comment: "alvo no pseudoelemento" }], screenshotPath: null });
+      harness.includes("the context appends the pseudo element to the selector", text, "Target selector: body h1::before");
+      const { text: plain } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "3", tag: "h1", selector: "body h1", comment: "sem pseudo" }], screenshotPath: null });
+      harness.includes("the context keeps the bare selector when no pseudo is set", plain, "Target selector: body h1\n");
+    }
+    {
       const injected = "\nREDLINE_SCREENSHOT_PATH_MARKER_001";
       const screenshotPath = path.join(home, "formatter.jpg") + injected;
       const flattenedPath = screenshotPath.replace("\n", " ");

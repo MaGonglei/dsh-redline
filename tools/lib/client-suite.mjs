@@ -56,6 +56,7 @@ const REQUIRED_OVERLAY_SYMBOLS = [
   "function charCountState",
   "function wireCommentGrowth",
   "function toastAction",
+  "function visiblePseudos",
   "const EDITABLE_PROPS",
   "const PROP_META",
   "const t = (key) =>"
@@ -1197,6 +1198,39 @@ export async function runClientSuite(harness, { pluginDir }) {
       && template.includes('"undo": "撤销"') && template.includes('"undo": "Отменить"');
     harness.check("overlay: the undo label is translated in the four inline tables", undoKeys, "undo keys missing");
     harness.includes("overlay: the toast action is styled", overlay, ".toast-action");
+  }
+
+  harness.section("client: overlay pseudo element pins");
+  {
+    const pseudoSrc = extractFunction(overlay, "visiblePseudos");
+    const run = pseudoSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`(getComputedStyle) => {
+      ${pseudoSrc}
+      return JSON.stringify([
+        visiblePseudos({ before: { content: "none", display: "block" }, after: { content: "none", display: "block" } }),
+        visiblePseudos({ before: { content: "normal", display: "block" }, after: { content: "none", display: "block" } }),
+        visiblePseudos({ before: { content: "", display: "block" }, after: { content: "none", display: "block" } }),
+        visiblePseudos({ before: { content: "'★'", display: "block" }, after: { content: "none", display: "block" } }),
+        visiblePseudos({ before: { content: "'★'", display: "none" }, after: { content: "none", display: "block" } }),
+        visiblePseudos({ before: { content: "'★'", display: "block" }, after: { content: "url(x.png)", display: "block" } })
+      ]);
+    }`, "visiblePseudos")((el, pseudo) => (pseudo === "::after" ? el.after : el.before)));
+    harness.eq("overlay: the pseudo detector reads rendered generated content only",
+      run,
+      [[], [], [], ["::before"], [], ["::before", "::after"]]);
+    harness.check("overlay: the draft stamp records the chosen pseudo on submit",
+      template.includes("pseudo: \"\",") && template.includes("if (draft.pseudo !== \"\") pin.pseudo = draft.pseudo;"),
+      "draft pseudo stamp missing");
+    harness.includes("overlay: the submitted payload carries the pseudo field", overlay, "pseudo: p.pseudo ?? \"\"");
+    harness.includes("overlay: the selector copy appends the pseudo", overlay, "typeof pin.pseudo === \"string\" ? pin.pseudo : \"\"");
+    harness.check("overlay: the composer target row is built from the detected pseudos",
+      template.includes("const pseudoOptions = visiblePseudos(draft.anchorEl);") && template.includes('class: "pseudo-row"'),
+      "pseudo row wiring missing");
+    const pseudoKeys = template.includes('"pseudoElement": "Element"') && template.includes('"pseudoElement": "Elemento"')
+      && template.includes('"pseudoElement": "元素"') && template.includes('"pseudoElement": "Элемент"');
+    harness.check("overlay: the pseudo element label is translated in the four inline tables", pseudoKeys, "pseudoElement keys missing");
+    harness.includes("overlay: the pseudo row is styled", overlay, ".pseudo-row button.on");
   }
 
   harness.section("client: overlay intro tour");
