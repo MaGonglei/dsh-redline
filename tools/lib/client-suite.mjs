@@ -58,6 +58,10 @@ const REQUIRED_OVERLAY_SYMBOLS = [
   "function toastAction",
   "function visiblePseudos",
   "function captureViewport",
+  "function splitCssList",
+  "function parseCssDeclarations",
+  "function cssPasteEntries",
+  "function applyCssPaste",
   "const EDITABLE_PROPS",
   "const PROP_META",
   "const t = (key) =>"
@@ -1249,6 +1253,86 @@ export async function runClientSuite(harness, { pluginDir }) {
     const stamped = template.split("viewport: captureViewport(),").length - 1;
     harness.check("overlay: every pin creation stamps the capture viewport", stamped === 6, `stamped=${stamped}`);
     harness.includes("overlay: the submitted payload carries the viewport snapshot", overlay, "viewport: p.viewport ?? null");
+  }
+
+  harness.section("client: overlay inspector css paste");
+  {
+    const splitSrc = extractFunction(overlay, "splitCssList");
+    const declSrc = extractFunction(overlay, "parseCssDeclarations");
+    const declRun = splitSrc === undefined || declSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${splitSrc}
+      ${declSrc}
+      return JSON.stringify([
+        parseCssDeclarations("color: #333; padding: 8px 16px"),
+        parseCssDeclarations('font-family: "Inter, sans-serif"; color: red'),
+        parseCssDeclarations("COLOR: red"),
+        parseCssDeclarations("box-shadow: 0 0 2px rgba(0,0,0,.5); color: red"),
+        parseCssDeclarations("color; : bad; color: ;")
+      ]);
+    }`, "parseCssDeclarations")());
+    harness.eq("overlay: the css parser splits top level declarations only",
+      declRun,
+      [
+        [{ prop: "color", value: "#333" }, { prop: "padding", value: "8px 16px" }],
+        [{ prop: "font-family", value: "Inter, sans-serif" }, { prop: "color", value: "red" }],
+        [{ prop: "color", value: "red" }],
+        [{ prop: "box-shadow", value: "0 0 2px rgba(0,0,0,.5)" }, { prop: "color", value: "red" }],
+        []
+      ]);
+    const boxSrc = extractFunction(overlay, "expandCssBox");
+    const borderSrc = extractFunction(overlay, "expandCssBorder");
+    const entriesSrc = extractFunction(overlay, "cssPasteEntries");
+    const numericSrc = extractFunction(overlay, "parseNumeric");
+    const colorSrc = extractFunction(overlay, "parseColor");
+    const safeSrc = extractFunction(overlay, "isSafeValue");
+    const cssColorSrc = extractFunction(overlay, "isCssColor");
+    const metaObj = evaluateObjectLiteral(extractObjectLiteral(overlay, "const PROP_META"), "PROP_META");
+    const numRe = /const NUM_RE = (\/.+\/[a-z]*);/.exec(overlay)?.[1];
+    const ready = splitSrc !== undefined && declSrc !== undefined && boxSrc !== undefined && borderSrc !== undefined
+      && entriesSrc !== undefined && numericSrc !== undefined && colorSrc !== undefined && safeSrc !== undefined
+      && cssColorSrc !== undefined && metaObj !== undefined && numRe !== undefined;
+    const entriesRun = ready
+      ? JSON.parse(evaluateExpression(`(EDITABLE_PROPS, PROP_META) => {
+      const NUM_RE = ${numRe};
+      ${numericSrc}
+      ${colorSrc}
+      ${safeSrc}
+      ${cssColorSrc}
+      ${splitSrc}
+      ${declSrc}
+      ${boxSrc}
+      ${borderSrc}
+      ${entriesSrc}
+      return JSON.stringify([
+        cssPasteEntries("color: #333; padding: 8px 16px; display: mything"),
+        cssPasteEntries("border: 1px solid #333"),
+        cssPasteEntries("background: #fff; border-radius: 8px / 4px; foo: bar"),
+        cssPasteEntries("width: garbage!!; margin: 4px")
+      ]);
+    }`, "cssPasteEntries")(editableProps(overlay), metaObj))
+      : undefined;
+    harness.eq("overlay: the css paste pipeline fills recognised properties and counts the rest",
+      entriesRun,
+      [
+        { accepted: [{ prop: "color", value: "#333" }, { prop: "padding-top", value: "8px" }, { prop: "padding-right", value: "16px" }, { prop: "padding-bottom", value: "8px" }, { prop: "padding-left", value: "16px" }], rejected: 1 },
+        { accepted: [{ prop: "border-width", value: "1px" }, { prop: "border-style", value: "solid" }, { prop: "border-color", value: "#333" }], rejected: 0 },
+        { accepted: [{ prop: "background-color", value: "#fff" }], rejected: 2 },
+        { accepted: [{ prop: "margin-top", value: "4px" }, { prop: "margin-right", value: "4px" }, { prop: "margin-bottom", value: "4px" }, { prop: "margin-left", value: "4px" }], rejected: 1 }
+      ]);
+    const applyBody = extractFunction(overlay, "applyCssPaste") ?? "";
+    harness.check("overlay: the paste lands each recognised value through the manual adjustment path",
+      applyBody.includes("cssPasteEntries(") && applyBody.includes("adjustUpdateProperty("),
+      "applyCssPaste body missing");
+    harness.check("overlay: the inspector comment box intercepts the css paste",
+      template.includes('adjustCommentInput.addEventListener("paste"') && template.includes("applyCssPaste(text)"),
+      "paste wiring missing");
+    const pasteKeys = template.includes('"cssPastedApplied": "{n} adjustments applied"') && template.includes('"cssPastedApplied": "{n} ajustes aplicados"')
+      && template.includes('"cssPastedApplied": "已应用 {n} 项调整"') && template.includes('"cssPastedApplied": "Применено настроек: {n}"')
+      && template.includes('"cssPastedIgnored": "{n} values ignored"') && template.includes('"cssPastedIgnored": "{n} valores ignorados"')
+      && template.includes('"cssPastedIgnored": "忽略 {n} 个值"') && template.includes('"cssPastedIgnored": "Пропущено значений: {n}"');
+    harness.check("overlay: the paste result toast is translated in the four inline tables", pasteKeys, "toast keys missing");
   }
 
   harness.section("client: overlay intro tour");

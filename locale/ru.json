@@ -18,6 +18,8 @@
   "charCountHint": "Рекомендуется до 300 символов",
   "undo": "Отменить",
   "pseudoElement": "Элемент",
+  "cssPastedApplied": "Применено настроек: {n}",
+  "cssPastedIgnored": "Пропущено значений: {n}",
   "templatesLabel": "Шаблоны",
   "templateAlignDesign": "Выровнять по дизайну",
   "templateReduceSpacing": "Уменьшить отступы",

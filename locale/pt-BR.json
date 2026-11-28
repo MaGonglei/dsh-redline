@@ -18,6 +18,8 @@
   "charCountHint": "Recomendado até 300 caracteres",
   "undo": "Desfazer",
   "pseudoElement": "Elemento",
+  "cssPastedApplied": "{n} ajustes aplicados",
+  "cssPastedIgnored": "{n} valores ignorados",
   "templatesLabel": "Modelos",
   "templateAlignDesign": "Alinhar com o design",
   "templateReduceSpacing": "Reduzir espaçamento",

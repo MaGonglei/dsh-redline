@@ -18,6 +18,8 @@
   "charCountHint": "建议不超过 300 个字符",
   "undo": "撤销",
   "pseudoElement": "元素",
+  "cssPastedApplied": "已应用 {n} 项调整",
+  "cssPastedIgnored": "忽略 {n} 个值",
   "templatesLabel": "模板",
   "templateAlignDesign": "与设计对齐",
   "templateReduceSpacing": "减少间距",

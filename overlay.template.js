@@ -80,6 +80,8 @@
       "charCountHint": "Recommended up to 300 characters",
       "undo": "Undo",
       "pseudoElement": "Element",
+      "cssPastedApplied": "{n} adjustments applied",
+      "cssPastedIgnored": "{n} values ignored",
       "templatesLabel": "Templates",
       "templateAlignDesign": "Align with the design",
       "templateReduceSpacing": "Reduce spacing",
@@ -339,6 +341,8 @@
       "charCountHint": "Recomendado até 300 caracteres",
       "undo": "Desfazer",
       "pseudoElement": "Elemento",
+      "cssPastedApplied": "{n} ajustes aplicados",
+      "cssPastedIgnored": "{n} valores ignorados",
       "templatesLabel": "Modelos",
       "templateAlignDesign": "Alinhar com o design",
       "templateReduceSpacing": "Reduzir espaçamento",
@@ -598,6 +602,8 @@
       "charCountHint": "建议不超过 300 个字符",
       "undo": "撤销",
       "pseudoElement": "元素",
+      "cssPastedApplied": "已应用 {n} 项调整",
+      "cssPastedIgnored": "忽略 {n} 个值",
       "templatesLabel": "模板",
       "templateAlignDesign": "与设计对齐",
       "templateReduceSpacing": "减少间距",
@@ -857,6 +863,8 @@
       "charCountHint": "Рекомендуется до 300 символов",
       "undo": "Отменить",
       "pseudoElement": "Элемент",
+      "cssPastedApplied": "Применено настроек: {n}",
+      "cssPastedIgnored": "Пропущено значений: {n}",
       "templatesLabel": "Шаблоны",
       "templateAlignDesign": "Выровнять по дизайну",
       "templateReduceSpacing": "Уменьшить отступы",
@@ -5262,6 +5270,98 @@
   };
   const CONTENT_SIZING = ["auto","min-content","max-content","fit-content"];
   const FONT_MENU_OPTIONS = ["Inter, sans-serif","system-ui, sans-serif","Arial, sans-serif","Helvetica, sans-serif","Roboto, sans-serif","Georgia, serif","Times New Roman, serif","ui-monospace, monospace"];
+  function splitCssList(value, separator) {
+    const out = [];
+    let depth = 0;
+    let quote = null;
+    let current = "";
+    for (const ch of value) {
+      if (quote !== null) {
+        current += ch;
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === "\"" || ch === "'") { quote = ch; current += ch; continue; }
+      if (ch === "(") depth += 1;
+      if (ch === ")") depth = Math.max(0, depth - 1);
+      if (ch === separator && depth === 0) {
+        out.push(current);
+        current = "";
+        continue;
+      }
+      current += ch;
+    }
+    out.push(current);
+    return out;
+  }
+  function parseCssDeclarations(text) {
+    if (typeof text !== "string" || text.trim() === "") return [];
+    const out = [];
+    for (const raw of splitCssList(text, ";")) {
+      const part = raw.trim();
+      const colon = part.indexOf(":");
+      if (colon <= 0) continue;
+      const prop = part.slice(0, colon).trim().toLowerCase();
+      let value = part.slice(colon + 1).trim();
+      if (value.length >= 2) {
+        const first = value[0];
+        if ((first === "\"" || first === "'") && value[value.length - 1] === first) value = value.slice(1, -1);
+      }
+      if (prop === "" || value === "" || /[^a-z-]/.test(prop)) continue;
+      out.push({ prop, value });
+    }
+    return out;
+  }
+  function expandCssBox(prop, value) {
+    const parts = splitCssList(value, " ").map((p) => p.trim()).filter((p) => p !== "");
+    if (parts.length === 0 || parts.length > 4) return [];
+    const [top, right = top, bottom = top, left = right] = parts;
+    return [["top", top], ["right", right], ["bottom", bottom], ["left", left]].map(([side, sideValue]) => ({ prop: `${prop}-${side}`, value: sideValue }));
+  }
+  function isCssColor(value) {
+    if (parseColor(value) !== null) return true;
+    if (!value.startsWith("#")) return false;
+    const digits = value.slice(1);
+    return (digits.length === 3 || digits.length === 4 || digits.length === 6 || digits.length === 8) && /^[0-9a-f]+$/iu.test(digits);
+  }
+  function expandCssBorder(value) {
+    const rest = splitCssList(value, " ").map((p) => p.trim()).filter((p) => p !== "");
+    const out = [];
+    const widthPart = rest.findIndex((p) => parseNumeric(p) !== null);
+    if (widthPart !== -1) { out.push({ prop: "border-width", value: rest[widthPart] }); rest.splice(widthPart, 1); }
+    const stylePart = rest.findIndex((p) => PROP_META["border-style"].options.includes(p.toLowerCase()));
+    if (stylePart !== -1) { out.push({ prop: "border-style", value: rest[stylePart].toLowerCase() }); rest.splice(stylePart, 1); }
+    const colorRest = rest.join(" ");
+    if (colorRest !== "" && isCssColor(colorRest)) out.push({ prop: "border-color", value: colorRest });
+    return out;
+  }
+  function cssPasteEntries(text) {
+    const accepted = [];
+    let rejected = 0;
+    for (const { prop, value } of parseCssDeclarations(text)) {
+      let candidates = [];
+      if (prop === "margin" || prop === "padding") candidates = expandCssBox(prop, value);
+      else if (prop === "border") candidates = expandCssBorder(value);
+      else if (prop === "background") candidates = isCssColor(value) ? [{ prop: "background-color", value }] : [];
+      else if (prop === "border-radius") candidates = value.includes("/") ? [] : [{ prop, value }];
+      else if (EDITABLE_PROPS.includes(prop)) candidates = [{ prop, value }];
+      if (candidates.length === 0) { rejected += 1; continue; }
+      for (const entry of candidates) {
+        const meta = PROP_META[entry.prop];
+        const ok = meta !== undefined && isSafeValue(entry.value)
+          && (meta.kind !== "menu" || meta.options.includes(entry.value))
+          && (meta.kind !== "number" || parseNumeric(entry.value) !== null || (meta.options ?? []).includes(entry.value));
+        if (!ok) { rejected += 1; continue; }
+        accepted.push(entry);
+      }
+    }
+    return { accepted, rejected };
+  }
+  function applyCssPaste(text) {
+    const { accepted, rejected } = cssPasteEntries(text);
+    for (const entry of accepted) adjustUpdateProperty(entry.prop, entry.value);
+    return { applied: accepted.length, rejected };
+  }
 
 
   const NUM_RE = /^\s*(-?(?:\d+\.?\d*|\.\d+))\s*([a-z%]*)\s*$/iu;
@@ -6384,6 +6484,16 @@
     adjustCommentInput = el("textarea", { class: "lr-comment", placeholder: t("commentOptional"), rows: "2" });
     adjustCommentInput.value = existing?.comment === "Ajuste visual" ? "" : (existing?.comment ?? "");
     adjustCommentInput.addEventListener("input", () => rerenderAdjustRows());
+    adjustCommentInput.addEventListener("paste", (event) => {
+      const text = event.clipboardData?.getData("text") ?? "";
+      if (text.trim() === "") return;
+      const { applied, rejected } = applyCssPaste(text);
+      if (applied === 0) return;
+      event.preventDefault();
+      let message = t("cssPastedApplied").replace("{n}", String(applied));
+      if (rejected > 0) message += ` · ${t("cssPastedIgnored").replace("{n}", String(rejected))}`;
+      toast(message, 3200);
+    });
     panel.append(adjustCommentInput);
 
     const body = el("div", { class: "lr-insp-body" });
