@@ -2973,6 +2973,7 @@
 
   let highlightEl = null;
   let highlightLabel = null;
+  let spacingLayer = null;
   let hoverRaf = null;
   let hoverPendingTarget = null;
   function scheduleHighlight(target) {
@@ -2995,9 +2996,56 @@
     hoverPendingTarget = null;
     highlightEl?.remove();
     highlightLabel?.remove();
+    spacingLayer?.remove();
     highlightEl = null;
     highlightLabel = null;
+    spacingLayer = null;
     hovered = null;
+  }
+  function spacingBands(rect, styles) {
+    const num = (value) => {
+      const parsed = Number.parseFloat(value);
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+    const mt = num(styles.marginTop);
+    const mr = num(styles.marginRight);
+    const mb = num(styles.marginBottom);
+    const ml = num(styles.marginLeft);
+    const pt = num(styles.paddingTop);
+    const pr = num(styles.paddingRight);
+    const pb = num(styles.paddingBottom);
+    const pl = num(styles.paddingLeft);
+    const out = [];
+    const push = (kind, side, x, y, w, h, value) => {
+      if (w <= 0 || h <= 0) return;
+      out.push({ kind, side, x, y, w, h, value: Math.round(value * 100) / 100 });
+    };
+    push("margin", "top", rect.x, rect.y - mt, rect.w, mt, mt);
+    push("margin", "bottom", rect.x, rect.y + rect.h, rect.w, mb, mb);
+    push("margin", "left", rect.x - ml, rect.y, ml, rect.h, ml);
+    push("margin", "right", rect.x + rect.w, rect.y, mr, rect.h, mr);
+    push("padding", "top", rect.x, rect.y, rect.w, pt, pt);
+    push("padding", "bottom", rect.x, rect.y + rect.h - pb, rect.w, pb, pb);
+    push("padding", "left", rect.x, rect.y, pl, rect.h, pl);
+    push("padding", "right", rect.x + rect.w - pr, rect.y, pr, rect.h, pr);
+    return out;
+  }
+  function renderSpacingBands(target, box) {
+    spacingLayer?.remove();
+    spacingLayer = null;
+    if (mode !== "adjust" || target === null) return;
+    const bands = spacingBands({ x: box.left, y: box.top, w: box.width, h: box.height }, getComputedStyle(target));
+    if (bands.length === 0) return;
+    spacingLayer = el("div", { class: "lr-gap-bands" });
+    for (const band of bands) {
+      const node = el("div", { class: `lr-gap-band lr-gap-${band.kind}` });
+      node.style.transform = `translate(${band.x}px, ${band.y}px)`;
+      node.style.width = `${band.w}px`;
+      node.style.height = `${band.h}px`;
+      if (Math.min(band.w, band.h) >= 14) node.append(el("span", { class: "lr-gap-value" }, `${band.value}px`));
+      spacingLayer.append(node);
+    }
+    fixedLayer.append(spacingLayer);
   }
   function showHighlight(target) {
     clearHighlight();
@@ -3014,6 +3062,7 @@
     );
     highlightLabel.style.transform = `translate(${Math.max(4, box.left)}px, ${below ? box.bottom + 6 : box.top - 26}px)`;
     fixedLayer.append(highlightEl, highlightLabel);
+    renderSpacingBands(target, box);
   }
 
   let revealTimer = null;

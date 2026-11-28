@@ -127,6 +127,25 @@ kbd {
   border-radius: 4px;
   pointer-events: none;
 }
+.lr-gap-band {
+  position: fixed; left: 0; top: 0;
+  display: grid; place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lr-gap-margin {
+  background: rgba(125, 211, 143, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(125, 211, 143, 0.75);
+}
+.lr-gap-padding {
+  background: rgba(196, 154, 255, 0.32);
+  box-shadow: inset 0 0 0 1px rgba(196, 154, 255, 0.75);
+}
+.lr-gap-value {
+  font-size: 10px; color: var(--n-950);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
 .highlight.group-pick {
   border: 1.5px solid var(--accent);
   background: var(--accent-soft);

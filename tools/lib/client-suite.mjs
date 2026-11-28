@@ -66,6 +66,8 @@ const REQUIRED_OVERLAY_SYMBOLS = [
   "function pickPointAt",
   "function showCapturePicker",
   "function openCapturePicker",
+  "function spacingBands",
+  "function renderSpacingBands",
   "const EDITABLE_PROPS",
   "const PROP_META",
   "const t = (key) =>"
@@ -1378,6 +1380,45 @@ export async function runClientSuite(harness, { pluginDir }) {
     harness.includes("overlay: the capture picker layer is styled", overlay, ".lr-color-picker");
   }
 
+  harness.section("client: overlay spacing bands");
+  {
+    const bandsSrc = extractFunction(overlay, "spacingBands");
+    const run = bandsSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${bandsSrc}
+      const rect = { x: 100, y: 100, w: 200, h: 50 };
+      const styles = { marginTop: "10px", marginRight: "20px", marginBottom: "10px", marginLeft: "0px", paddingTop: "8px", paddingRight: "12px", paddingBottom: "8px", paddingLeft: "12px" };
+      const collapsed = spacingBands({ x: 0, y: 0, w: 100, h: 40 }, { ...styles, marginTop: "-4px", marginRight: "0px" });
+      const autoStyles = { ...styles, marginTop: "auto" };
+      return JSON.stringify([spacingBands(rect, styles), collapsed.length, spacingBands(rect, autoStyles).length]);
+    }`, "spacingBands")());
+    harness.eq("overlay: the spacing bands frame the element with margins out and paddings in",
+      run,
+      [
+        [
+          { kind: "margin", side: "top", x: 100, y: 90, w: 200, h: 10, value: 10 },
+          { kind: "margin", side: "bottom", x: 100, y: 150, w: 200, h: 10, value: 10 },
+          { kind: "margin", side: "right", x: 300, y: 100, w: 20, h: 50, value: 20 },
+          { kind: "padding", side: "top", x: 100, y: 100, w: 200, h: 8, value: 8 },
+          { kind: "padding", side: "bottom", x: 100, y: 142, w: 200, h: 8, value: 8 },
+          { kind: "padding", side: "left", x: 100, y: 100, w: 12, h: 50, value: 12 },
+          { kind: "padding", side: "right", x: 288, y: 100, w: 12, h: 50, value: 12 }
+        ],
+        5,
+        6
+      ]);
+    const renderBody = extractFunction(overlay, "renderSpacingBands") ?? "";
+    harness.check("overlay: the bands render only in adjust mode with the px labels on thick bands",
+      renderBody.includes('mode !== "adjust"') && renderBody.includes("lr-gap-band") && renderBody.includes("Math.min(band.w, band.h) >= 14"),
+      "render body missing");
+    harness.check("overlay: the bands follow the highlight lifecycle",
+      template.includes("renderSpacingBands(target, box);") && template.includes("spacingLayer?.remove();"),
+      "highlight wiring missing");
+    harness.includes("overlay: the margin and padding bands are styled", overlay, ".lr-gap-margin");
+    harness.includes("overlay: the padding bands are styled", overlay, ".lr-gap-padding");
+  }
+
   harness.section("client: overlay intro tour");
   {
     const stepsOf = extractFunction(overlay, "tourSteps");
@@ -2444,6 +2485,7 @@ return { keydown: meterAltKeydown, keyup: meterAltKeyup, state: () => ({ meterAl
     const run = scheduleSource === undefined || clearSource === undefined ? undefined : evaluateExpression(`(requestAnimationFrame, cancelAnimationFrame) => {
 let highlightEl = null;
 let highlightLabel = null;
+let spacingLayer = null;
 let hovered = null;
 let hoverRaf = null;
 let hoverPendingTarget = null;
