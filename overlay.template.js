@@ -53,6 +53,8 @@
     arrowUp: Icon(16, '<path d="m5 12 7-7 7 7M12 19V5"/>'),
     camera: Icon(14, '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>', '<circle cx="12" cy="13" r="3"/>'),
     dropper: Icon(14, '<path d="m2 22 1-4L13.5 7.5l3 3L6 21l-4 1z"/>', '<path d="m14 6 4 4 2.6-2.6a2.05 2.05 0 0 0-2.9-2.9L15 7.2l-1-1z"/>'),
+    ruler: Icon(16, '<rect x="2" y="7" width="20" height="10" rx="2"/>', '<path d="M6 7v3M10 7v4M14 7v3M18 7v4"/>'),
+    rulerOff: Icon(16, '<rect x="2" y="7" width="20" height="10" rx="2"/>', '<path d="M6 7v3M10 7v4M14 7v3M18 7v4M3 3l18 18"/>'),
     check: Icon(13, '<path d="M20 6 9 17l-5-5"/>'),
     accessibility: Icon(16, '<circle cx="12" cy="4" r="1.6"/>', '<path d="M5 8h14M12 8v5m0 0-3.5 7M12 13l3.5 7"/>'),
     sliders: Icon(16, '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/>', '<path d="M1 14h6M9 8h6M17 16h6"/>'),
@@ -174,7 +176,14 @@
       "gridMargin": "Margin",
       "gridFill": "Fill",
       "gridOutline": "Outline",
-      "distanceMeter": "Hold Alt with a panel open to measure distances",
+      "rulerOnTitle": "Ruler on: hold Alt to measure",
+      "rulerOffTitle": "Ruler off",
+      "rulerAria": "Ruler",
+      "rulerAnchorHint": "Hold Alt and hover to measure · C to comment · Esc to clear",
+      "rulerMeasureSuffix": "Alt to measure",
+      "rulerParent": "Parent",
+      "rulerSpacingTitle": "Don't send the spacing",
+      "rulerSpacingAria": "Remove spacing",
       "inspectorStates": "States",
       "inspectorFilterPlaceholder": "Filter properties",
       "inspectorFilterNoResults": "No properties match this filter",
@@ -438,7 +447,14 @@
       "gridMargin": "Margem",
       "gridFill": "Preenchimento",
       "gridOutline": "Contorno",
-      "distanceMeter": "Segure Alt com um painel aberto para medir distâncias",
+      "rulerOnTitle": "Régua ligada: segure Alt para medir",
+      "rulerOffTitle": "Régua desligada",
+      "rulerAria": "Régua",
+      "rulerAnchorHint": "Segure Alt e passe o mouse para medir · C comenta · Esc limpa",
+      "rulerMeasureSuffix": "Alt para medir",
+      "rulerParent": "Pai",
+      "rulerSpacingTitle": "Não enviar o espaçamento",
+      "rulerSpacingAria": "Remover espaçamento",
       "inspectorStates": "Estados",
       "inspectorFilterPlaceholder": "Filtrar propriedades",
       "inspectorFilterNoResults": "Nenhuma propriedade corresponde ao filtro",
@@ -702,7 +718,14 @@
       "gridMargin": "边距",
       "gridFill": "填充",
       "gridOutline": "轮廓",
-      "distanceMeter": "按住 Alt 并打开面板以测量距离",
+      "rulerOnTitle": "标尺已开启：按住 Alt 测量",
+      "rulerOffTitle": "标尺已关闭",
+      "rulerAria": "标尺",
+      "rulerAnchorHint": "按住 Alt 并悬停以测量 · C 评论 · Esc 清除",
+      "rulerMeasureSuffix": "按 Alt 测量",
+      "rulerParent": "父元素",
+      "rulerSpacingTitle": "不发送间距",
+      "rulerSpacingAria": "移除间距",
       "inspectorStates": "状态",
       "inspectorFilterPlaceholder": "筛选属性",
       "inspectorFilterNoResults": "没有匹配的属性",
@@ -966,7 +989,14 @@
       "gridMargin": "Поля",
       "gridFill": "Заливка",
       "gridOutline": "Контур",
-      "distanceMeter": "Удерживайте Alt при открытой панели, чтобы измерить расстояния",
+      "rulerOnTitle": "Линейка включена: удерживайте Alt для измерения",
+      "rulerOffTitle": "Линейка выключена",
+      "rulerAria": "Линейка",
+      "rulerAnchorHint": "Удерживайте Alt и наводите курсор для измерения · C комментирует · Esc очищает",
+      "rulerMeasureSuffix": "Alt для измерения",
+      "rulerParent": "Родитель",
+      "rulerSpacingTitle": "Не отправлять расстояния",
+      "rulerSpacingAria": "Убрать расстояния",
       "inspectorStates": "Состояния",
       "inspectorFilterPlaceholder": "Фильтр свойств",
       "inspectorFilterNoResults": "Ничего не подходит под фильтр",
@@ -1184,6 +1214,7 @@
   let hotkeyAdjust = parseHotkey(SETTINGS.keys?.adjust) ?? parseHotkey("v");
   let hotkeyDraw = parseHotkey(SETTINGS.keys?.draw) ?? parseHotkey("d");
   let hotkeyHidePins = parseHotkey(SETTINGS.keys?.hidePins) ?? parseHotkey("h");
+  let hotkeyRuler = parseHotkey(SETTINGS.keys?.ruler) ?? parseHotkey("r");
   const t = (key) => UI_LOCALES[UI_LANG][key] ?? UI_LOCALES.en[key] ?? key;
   let mode = null;
   let duplicateArmed = null;
@@ -1208,10 +1239,13 @@
   let gridMargin = 32;
   let gridOutline = false;
   let gridResize = null;
-  let meterAlt = false;
-  let meterRef = null;
-  let meterLayer = null;
-  let meterRaf = 0;
+  let rulerToggle = readSwitchValue("lr-ruler");
+  let measuring = false;
+  let rulerAnchor = null;
+  let rulerMeasuredFrom = null;
+  let rulerHovered = null;
+  let guideLayer = null;
+  let guideRaf = 0;
   let lastAgentActivity = 0;
 
   function loadPins() {
@@ -2425,6 +2459,8 @@
   const commentBtn = el("button", { class: "tool", title: t("commentTitle") + " (" + formatHotkey(hotkeyComment) + ")", html: ICONS.comment }, el("span", { class: "tool-label" }, t("commentTool")), el("kbd", {}, formatHotkey(hotkeyComment)));
   const pendingSpan = el("span", { class: "tool-label", style: "display:none", title: t("pendingTitle") }, t("pendingCount").replace("{n}", 0));
   const adjustBtn = el("button", { class: "tool", title: t("adjustTitle") + " (" + formatHotkey(hotkeyAdjust) + ")", html: ICONS.sliders }, el("span", { class: "tool-label" }, t("adjustTool")), el("kbd", {}, formatHotkey(hotkeyAdjust)));
+  const rulerBtn = el("button", { class: "tool", type: "button", html: ICONS.ruler, "aria-label": t("rulerAria") });
+  rulerBtn.addEventListener("click", () => toggleRuler());
   const groupBtn = el("button", { class: "tool", title: t("groupBtn"), html: ICONS.group }, el("span", { class: "tool-label" }, t("groupBtn")));
   const viewportBtn = el("button", { class: "tool lr-viewport-btn", title: t("viewportLabel"), "aria-label": t("viewportLabel"), "aria-haspopup": "menu" }, el("span", { class: "tool-label lr-viewport-label" }, "100%"));
   viewportBtn.addEventListener("click", () => {
@@ -2657,7 +2693,7 @@
   });
     drawBtn = el("button", { class: "tool", title: t("drawTitle") + " (" + formatHotkey(hotkeyDraw) + ")", html: ICONS_CANVAS.brush }, el("span", { class: "tool-label" }, t("drawTool")), el("kbd", {}, formatHotkey(hotkeyDraw)));
     drawBtn.addEventListener("click", () => toggleDraw());
-    toolbar.append(statusDot, divider, commentBtn, pendingSpan, adjustBtn, drawBtn, groupBtn, viewportBtn, gridBtn, eyeBtn, auditBtn);
+    toolbar.append(statusDot, divider, commentBtn, pendingSpan, rulerBtn, adjustBtn, drawBtn, groupBtn, viewportBtn, gridBtn, eyeBtn, auditBtn);
   wrap.append(hint, toolbar);
   rootDiv.append(wrap);
 
@@ -2778,6 +2814,10 @@
     pendingSpan.textContent = pending > 0 ? t("pendingCount").replace("{n}", pending) : "";
     pendingSpan.style.display = pending > 0 ? "" : "none";
     eyeBtn.innerHTML = hidden ? ICONS.eyeOff : ICONS.eye;
+    rulerBtn.classList.toggle("tool-off", !rulerToggle);
+    rulerBtn.setAttribute("aria-pressed", String(rulerToggle));
+    rulerBtn.innerHTML = rulerToggle ? ICONS.ruler : ICONS.rulerOff;
+    rulerBtn.title = `${rulerToggle ? t("rulerOnTitle") : t("rulerOffTitle")} (${formatHotkey(hotkeyRuler)})`;
     absLayer.style.display = hidden ? "none" : "";
   }
 
@@ -2872,96 +2912,154 @@
     }
   }
 
-  function meterReference() {
-    if (adjustPanel !== null && adjustTarget !== null) return adjustTarget;
-    if (openPinId !== null) {
-      const pin = pins.find((candidate) => candidate.id === openPinId);
-      if (pin !== undefined) return locate(pin.selector);
+  function rulerOn() {
+    return rulerToggle && !hidden;
+  }
+  function readSwitchValue(key) {
+    try {
+      return sessionStorage.getItem(key) === "on";
+    } catch {
+      return false;
+    }
+  }
+  function writeSwitchValue(key, on) {
+    try {
+      sessionStorage.setItem(key, on ? "on" : "off");
+    } catch {
+      // Storage can be blocked; the choice just won't persist.
+    }
+  }
+  function toggleRuler() {
+    rulerToggle = !rulerToggle;
+    rulerAnchor = null;
+    rulerMeasuredFrom = null;
+    writeSwitchValue("lr-ruler", rulerToggle);
+    clearGuides();
+    if (mode === null && draft === null) setHint(null);
+    updateToolbar();
+  }
+  function clearGuides() {
+    if (guideRaf !== 0) {
+      cancelAnimationFrame(guideRaf);
+      guideRaf = 0;
+    }
+    guideLayer?.remove();
+    guideLayer = null;
+  }
+  function measurePair() {
+    if (draft !== null) {
+      if (measuring && rulerHovered !== null && rulerHovered !== draft.anchorEl) return [draft.anchorEl, rulerHovered];
+      if (draft.measuredTo !== null && draft.measuredTo !== undefined) return [draft.anchorEl, draft.measuredTo.element];
+      return null;
+    }
+    if (rulerAnchor !== null) {
+      if (measuring && rulerHovered !== null && rulerHovered !== rulerAnchor.element) return [rulerAnchor.element, rulerHovered];
+      return null;
+    }
+    if (mode === "picking" && measuring && rulerHovered !== null) {
+      const parent = rulerHovered.parentElement;
+      if (parent === null || parent === document.documentElement) return null;
+      return [rulerHovered, parent];
     }
     return null;
   }
-
-  function meterGaps(aRect, bRect) {
-    let horizontal = null;
-    if (bRect.left >= aRect.right) horizontal = bRect.left - aRect.right;
-    else if (aRect.left >= bRect.right) horizontal = aRect.left - bRect.right;
-    let vertical = null;
-    if (bRect.top >= aRect.bottom) vertical = bRect.top - aRect.bottom;
-    else if (aRect.top >= bRect.bottom) vertical = aRect.top - bRect.bottom;
-    return { horizontal, vertical };
+  function boxStyleOfRect(box) {
+    return { transform: `translate(${box.left}px, ${box.top}px)`, width: `${box.right - box.left}px`, height: `${box.bottom - box.top}px` };
   }
-
-  function clearMeter() {
-    if (meterRaf !== 0) {
-      cancelAnimationFrame(meterRaf);
-      meterRaf = 0;
-    }
-    meterLayer?.remove();
-    meterLayer = null;
+  function centerAt(box) {
+    return `translate(${(box.left + box.right) / 2}px, ${(box.top + box.bottom) / 2}px) translate(-50%, -50%)`;
   }
-
-  function renderMeter(target) {
-    if (!meterAlt || meterRef === null || target === null || target === meterRef) {
-      clearMeter();
-      return;
-    }
-    if (meterRaf !== 0) return;
-    meterRaf = requestAnimationFrame(() => {
-      meterRaf = 0;
-      if (!meterAlt || meterRef === null || target === null || target === meterRef) {
-        clearMeter();
+  function guideBox(guide) {
+    return {
+      left: Math.min(guide.from.x, guide.to.x),
+      right: Math.max(guide.from.x, guide.to.x),
+      top: Math.min(guide.from.y, guide.to.y),
+      bottom: Math.max(guide.from.y, guide.to.y)
+    };
+  }
+  function guideLineStyle(line) {
+    const box = guideBox(line);
+    const vertical = box.left === box.right;
+    return {
+      transform: `translate(${vertical ? box.left - 0.5 : box.left}px, ${vertical ? box.top : box.top - 0.5}px)`,
+      width: `${vertical ? 1 : box.right - box.left}px`,
+      height: `${vertical ? box.bottom - box.top : 1}px`
+    };
+  }
+  const SIDE_WORDS = { top: "above", right: "right", bottom: "below", left: "left" };
+  function spacingForDraft() {
+    const measured = draft?.measuredTo;
+    if (measured === null || measured === undefined || !rulerOn()) return null;
+    if (draft.anchorEl.isConnected === false || measured.element.isConnected === false) return null;
+    const guides = measureBetween(boxOfRect(draft.anchorEl.getBoundingClientRect()), boxOfRect(measured.element.getBoundingClientRect()));
+    return toSpacing(guides, { to: measured.label, selector: cssPath(measured.element), ...(measured.parent === true ? { parent: true } : {}) });
+  }
+  function buildMeasuredChip() {
+    const measured = draft.measuredTo;
+    const spacing = spacingForDraft();
+    const values = spacing === null ? [] : ["top", "right", "bottom", "left"].filter((side) => spacing[side] !== undefined).map((side) => `${spacing[side]} ${SIDE_WORDS[side]}`);
+    const chip = el("div", { class: "composer-measure" });
+    chip.append(el("span", { class: "composer-measure-label" }, `↔ ${measured.parent === true ? `${t("rulerParent")} ` : ""}`, el("span", { class: "composer-measure-target" }, measured.label), values.length > 0 ? ` · ${values.join(", ")}` : ""));
+    const remove = el("button", { class: "lr-close", type: "button", title: t("rulerSpacingTitle"), "aria-label": t("rulerSpacingAria") }, "✕");
+    remove.addEventListener("click", () => {
+      draft.measuredTo = null;
+      syncMeasuredChip();
+      renderGuides(draft.anchorEl);
+    });
+    chip.append(remove);
+    return chip;
+  }
+  function syncMeasuredChip() {
+    if (composerNode === null) return;
+    composerNode.querySelector(".composer-measure")?.remove();
+    if (draft !== null && draft.measuredTo !== null && draft.measuredTo !== undefined) composerNode.append(buildMeasuredChip());
+  }
+  function renderGuides(target) {
+    if (guideRaf !== 0) return;
+    guideRaf = requestAnimationFrame(() => {
+      guideRaf = 0;
+      rulerHovered = target;
+      if (!measuring || !rulerOn() || target === null) {
+        clearGuides();
         return;
       }
-      const refRect = meterRef.getBoundingClientRect();
-      const targetRect = target.getBoundingClientRect();
-      const gaps = meterGaps(refRect, targetRect);
-      meterLayer?.remove();
+      const pair = measurePair();
+      if (pair === null || !pair[0].isConnected || !pair[1].isConnected) {
+        clearGuides();
+        return;
+      }
+      const own = boxOfRect(pair[0].getBoundingClientRect());
+      const other = boxOfRect(pair[1].getBoundingClientRect());
       const parts = [];
-      if (gaps.horizontal !== null) {
-        const bRightOfA = targetRect.left >= refRect.right;
-        const x1 = bRightOfA ? refRect.right : targetRect.right;
-        const x2 = bRightOfA ? targetRect.left : refRect.left;
-        const y = (Math.max(refRect.top, targetRect.top) + Math.min(refRect.bottom, targetRect.bottom)) / 2;
-        parts.push(el("div", { class: "lr-meter-line", style: `left:${Math.min(x1, x2)}px;top:${y}px;width:${Math.abs(x2 - x1)}px;height:0` }));
-        parts.push(el("span", { class: "lr-meter-label", style: `left:${(x1 + x2) / 2}px;top:${y}px` }, `${Math.round(gaps.horizontal)}px`));
+      if (draft !== null || rulerAnchor !== null) {
+        parts.push(el("div", { class: "measure-box", style: boxStyleOfRect(own) }));
+        if (rulerAnchor !== null) {
+          const below = own.top < 28;
+          parts.push(el("div", { class: "highlight-label", style: `transform:translate(${Math.max(4, own.left)}px, ${below ? own.bottom + 6 : own.top - 26}px)` }, quickLabel(pair[0]), el("span", { class: "highlight-size" }, `${roundPx(own.right - own.left)}×${roundPx(own.bottom - own.top)}`)));
+        }
       }
-      if (gaps.vertical !== null) {
-        const bBelowA = targetRect.top >= refRect.bottom;
-        const y1 = bBelowA ? refRect.bottom : targetRect.bottom;
-        const y2 = bBelowA ? targetRect.top : refRect.top;
-        const x = (Math.max(refRect.left, targetRect.left) + Math.min(refRect.right, targetRect.right)) / 2;
-        parts.push(el("div", { class: "lr-meter-line lr-meter-line-v", style: `left:${x}px;top:${Math.min(y1, y2)}px;width:0;height:${Math.abs(y2 - y1)}px` }));
-        parts.push(el("span", { class: "lr-meter-label", style: `left:${x}px;top:${(y1 + y2) / 2}px` }, `${Math.round(gaps.vertical)}px`));
+      parts.push(el("div", { class: "measure-target", style: boxStyleOfRect(other) }));
+      for (const guide of measureBetween(own, other)) {
+        if (guide.extension !== undefined) parts.push(el("div", { class: "guide guide-extension", style: guideLineStyle(guide.extension) }));
+        parts.push(el("div", { class: "guide", style: guideLineStyle(guide) }));
+        parts.push(el("span", { class: "guide-value", style: centerAt(guideBox(guide)) }, String(guide.value)));
       }
-      parts.push(el("div", { class: "lr-meter-box", style: `left:${refRect.left}px;top:${refRect.top}px;width:${refRect.width}px;height:${refRect.height}px` }));
-      parts.push(el("div", { class: "lr-meter-box", style: `left:${targetRect.left}px;top:${targetRect.top}px;width:${targetRect.width}px;height:${targetRect.height}px` }));
-      meterLayer = el("div", { class: "lr-meter" }, ...parts);
-      fixedLayer.append(meterLayer);
+      guideLayer?.remove();
+      guideLayer = el("div", { class: "lr-guides" }, ...parts);
+      fixedLayer.append(guideLayer);
     });
   }
-
-  function resetMeter() {
-    meterAlt = false;
-    meterRef = null;
-    clearMeter();
-  }
-
-  function meterAltKeydown(event) {
+  function rulerAltKeydown(event) {
     if (event.key !== "Alt") return false;
-    event.preventDefault();
-    if (!meterAlt) {
-      meterAlt = true;
-      meterRef = meterReference();
-      if (meterRef === null) setHint(t("distanceMeter"));
-    }
+    if (rulerOn()) event.preventDefault();
+    if (!measuring) measuring = true;
     return true;
   }
-
-  function meterAltKeyup(event) {
+  function rulerAltKeyup(event) {
     if (event.key !== "Alt") return false;
-    event.preventDefault();
-    meterAlt = false;
-    clearMeter();
+    if (rulerOn()) event.preventDefault();
+    measuring = false;
+    clearGuides();
     return true;
   }
 
@@ -2999,9 +3097,158 @@
   }
 
 
+  // Measure math and hover bands ported from Tencil (github.com/tencildev/tencil, Apache-2.0).
+  const SIDES = ["top", "right", "bottom", "left"];
+  function boxOfRect(rect) {
+    return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+  }
+  function roundPx(value) {
+    return Math.round(value * 10) / 10;
+  }
+  function overlapCenter(start, end, otherStart, otherEnd) {
+    const from = Math.max(start, otherStart);
+    const to = Math.min(end, otherEnd);
+    return from <= to ? (from + to) / 2 : (start + end) / 2;
+  }
+  function guideVertical(side, x, start, end, other) {
+    const guide = { side, value: roundPx(end - start), from: { x, y: start }, to: { x, y: end } };
+    if (x < other.left || x > other.right) {
+      const edgeY = side === "top" ? other.bottom : other.top;
+      const edgeX = x < other.left ? other.left : other.right;
+      guide.extension = { from: { x: edgeX, y: edgeY }, to: { x, y: edgeY } };
+    }
+    return guide;
+  }
+  function guideHorizontal(side, y, start, end, other) {
+    const guide = { side, value: roundPx(end - start), from: { x: start, y }, to: { x: end, y } };
+    if (y < other.top || y > other.bottom) {
+      const edgeX = side === "left" ? other.right : other.left;
+      const edgeY = y < other.top ? other.top : other.bottom;
+      guide.extension = { from: { x: edgeX, y: edgeY }, to: { x: edgeX, y } };
+    }
+    return guide;
+  }
+  function measureBetween(a, b) {
+    const apartX = b.right <= a.left || b.left >= a.right;
+    const apartY = b.bottom <= a.top || b.top >= a.bottom;
+    const x = overlapCenter(a.left, a.right, b.left, b.right);
+    const y = overlapCenter(a.top, a.bottom, b.top, b.bottom);
+    const guides = [];
+    if (apartX || apartY) {
+      if (b.bottom <= a.top) {
+        guides.push(guideVertical("top", x, b.bottom, a.top, b));
+      } else if (b.top >= a.bottom) {
+        guides.push(guideVertical("bottom", x, a.bottom, b.top, b));
+      }
+      if (b.right <= a.left) {
+        guides.push(guideHorizontal("left", y, b.right, a.left, b));
+      } else if (b.left >= a.right) {
+        guides.push(guideHorizontal("right", y, a.right, b.left, b));
+      }
+      return guides;
+    }
+    const edges = [
+      ["top", a.top, b.top],
+      ["right", a.right, b.right],
+      ["bottom", a.bottom, b.bottom],
+      ["left", a.left, b.left]
+    ];
+    for (const [side, own, other] of edges) {
+      const value = roundPx(Math.abs(own - other));
+      if (value === 0) continue;
+      const [start, end] = own < other ? [own, other] : [other, own];
+      guides.push(
+        side === "top" || side === "bottom"
+          ? { side, value, from: { x, y: start }, to: { x, y: end } }
+          : { side, value, from: { x: start, y }, to: { x: end, y } }
+      );
+    }
+    return guides;
+  }
+  function toSpacing(guides, other) {
+    const spacing = { ...other };
+    for (const guide of guides) spacing[guide.side] = guide.value;
+    return spacing;
+  }
+  function boxModelOf(element) {
+    const style = getComputedStyle(element);
+    const sides = (property) => SIDES.map((side) => roundPx(pxValue(style.getPropertyValue(property(side)))));
+    const model = {
+      margin: sides((side) => `margin-${side}`),
+      padding: sides((side) => `padding-${side}`),
+      border: sides((side) => `border-${side}-width`)
+    };
+    if (/flex|grid/.test(style.display)) {
+      const row = roundPx(pxValue(style.rowGap));
+      const column = roundPx(pxValue(style.columnGap));
+      if (row > 0 || column > 0) model.gap = { row, column };
+    }
+    return model;
+  }
+  function pxValue(value) {
+    const number = Number.parseFloat(value);
+    return Number.isFinite(number) ? number : 0;
+  }
+  function gapBoxesFor(element, gap, content) {
+    const children = [...element.children]
+      .slice(0, 100)
+      .map((child) => child.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 || rect.height > 0);
+    const boxes = [];
+    for (let index = 1; index < children.length; index++) {
+      const previous = children[index - 1];
+      const next = children[index];
+      if (gap.column > 0 && next.left >= previous.right - 0.5 && next.top < previous.bottom) {
+        boxes.push({
+          axis: "column",
+          left: previous.right,
+          right: next.left,
+          top: Math.max(previous.top, next.top),
+          bottom: Math.min(previous.bottom, next.bottom)
+        });
+      } else if (gap.row > 0 && next.top >= previous.bottom - 0.5) {
+        boxes.push({
+          axis: "row",
+          left: content.left,
+          right: content.right,
+          top: previous.bottom,
+          bottom: next.top
+        });
+      }
+    }
+    return boxes.filter((box) => box.right - box.left > 0.5 && box.bottom - box.top > 0.5);
+  }
+  const SIDE_LETTER = { top: "t", right: "r", bottom: "b", left: "l" };
+  const SIDE_AXIS = { top: "y", right: "x", bottom: "y", left: "x" };
+  function spacingClassOf(element, property, side, value) {
+    const classes = new Set(element.classList);
+    const candidates =
+      property === "gap"
+        ? [`gap-${side === "row" ? "y" : "x"}`, "gap"]
+        : [
+            `${property[0]}${SIDE_LETTER[side]}`,
+            `${property[0]}${SIDE_AXIS[side]}`,
+            property[0]
+          ];
+    for (const prefix of candidates) {
+      const found = [...classes].find((name) => name.startsWith(`${prefix}-`));
+      if (!found) continue;
+      const size = tailwindSize(found.slice(prefix.length + 1));
+      return size !== undefined && Math.abs(size - value) < 0.5 ? found : undefined;
+    }
+    return undefined;
+  }
+  function tailwindSize(token) {
+    if (token === "px") return 1;
+    const arbitrary = token.match(/^\[(-?[\d.]+)(px|rem)\]$/);
+    if (arbitrary !== null) return Number(arbitrary[1]) * (arbitrary[2] === "rem" ? rootFontSizePx() : 1);
+    if (/^\d+(?:\.\d+)?$/.test(token)) return Number(token) * 0.25 * rootFontSizePx();
+    return undefined;
+  }
+
   let highlightEl = null;
   let highlightLabel = null;
-  let spacingLayer = null;
+  let bandsLayer = null;
   let hoverRaf = null;
   let hoverPendingTarget = null;
   function scheduleHighlight(target) {
@@ -3024,56 +3271,74 @@
     hoverPendingTarget = null;
     highlightEl?.remove();
     highlightLabel?.remove();
-    spacingLayer?.remove();
+    bandsLayer?.remove();
     highlightEl = null;
     highlightLabel = null;
-    spacingLayer = null;
+    bandsLayer = null;
     hovered = null;
   }
-  function spacingBands(rect, styles) {
-    const num = (value) => {
-      const parsed = Number.parseFloat(value);
-      return Number.isFinite(parsed) ? parsed : 0;
-    };
-    const mt = num(styles.marginTop);
-    const mr = num(styles.marginRight);
-    const mb = num(styles.marginBottom);
-    const ml = num(styles.marginLeft);
-    const pt = num(styles.paddingTop);
-    const pr = num(styles.paddingRight);
-    const pb = num(styles.paddingBottom);
-    const pl = num(styles.paddingLeft);
-    const out = [];
-    const push = (kind, side, x, y, w, h, value) => {
-      if (w <= 0 || h <= 0) return;
-      out.push({ kind, side, x, y, w, h, value: Math.round(value * 100) / 100 });
-    };
-    push("margin", "top", rect.x, rect.y - mt, rect.w, mt, mt);
-    push("margin", "bottom", rect.x, rect.y + rect.h, rect.w, mb, mb);
-    push("margin", "left", rect.x - ml, rect.y, ml, rect.h, ml);
-    push("margin", "right", rect.x + rect.w, rect.y, mr, rect.h, mr);
-    push("padding", "top", rect.x, rect.y, rect.w, pt, pt);
-    push("padding", "bottom", rect.x, rect.y + rect.h - pb, rect.w, pb, pb);
-    push("padding", "left", rect.x, rect.y, pl, rect.h, pl);
-    push("padding", "right", rect.x + rect.w - pr, rect.y, pr, rect.h, pr);
-    return out;
+  function marginBandsFor(element, box, model) {
+    const [top, right, bottom, left] = model.margin.map((value) => Math.max(0, value));
+    const outer = { left: box.left - left, top: box.top - top, right: box.right + right, bottom: box.bottom + bottom };
+    return sideBandsFor(element, "margin", [
+      ["top", top, { ...outer, bottom: box.top }],
+      ["right", right, { left: box.right, right: outer.right, top: box.top, bottom: box.bottom }],
+      ["bottom", bottom, { ...outer, top: box.bottom }],
+      ["left", left, { left: outer.left, right: box.left, top: box.top, bottom: box.bottom }]
+    ]);
   }
-  function renderSpacingBands(target, box) {
-    spacingLayer?.remove();
-    spacingLayer = null;
-    if (mode !== "adjust" || target === null) return;
-    const bands = spacingBands({ x: box.left, y: box.top, w: box.width, h: box.height }, getComputedStyle(target));
+  function paddingBandsFor(element, box, model) {
+    const [top, right, bottom, left] = model.padding;
+    const inner = { left: box.left + model.border[3], top: box.top + model.border[0], right: box.right - model.border[1], bottom: box.bottom - model.border[2] };
+    const middle = { top: inner.top + top, bottom: inner.bottom - bottom };
+    return sideBandsFor(element, "padding", [
+      ["top", top, { ...inner, bottom: middle.top }],
+      ["right", right, { ...middle, left: inner.right - right, right: inner.right }],
+      ["bottom", bottom, { ...inner, top: middle.bottom }],
+      ["left", left, { ...middle, left: inner.left, right: inner.left + left }]
+    ]);
+  }
+  function sideBandsFor(element, kind, sides) {
+    return sides
+      .filter(([, value, bandBox]) => value > 0 && bandBox.right > bandBox.left && bandBox.bottom > bandBox.top)
+      .map(([side, value, bandBox]) => ({ kind, box: bandBox, value, labelled: true, utility: spacingClassOf(element, kind, side, value) }));
+  }
+  function gapBandsFor(element, box, model) {
+    if (model.gap === undefined) return [];
+    const content = {
+      left: box.left + model.border[3] + model.padding[3],
+      top: box.top + model.border[0] + model.padding[0],
+      right: box.right - model.border[1] - model.padding[1],
+      bottom: box.bottom - model.border[2] - model.padding[2]
+    };
+    const labelled = new Set();
+    return gapBoxesFor(element, model.gap, content).map((space) => {
+      const first = !labelled.has(space.axis);
+      labelled.add(space.axis);
+      return { kind: "gap", box: { left: space.left, right: space.right, top: space.top, bottom: space.bottom }, value: model.gap[space.axis], labelled: first, utility: first ? spacingClassOf(element, "gap", space.axis, model.gap[space.axis]) : undefined };
+    });
+  }
+  function bandContext() {
+    const ruling = measuring && rulerAnchor === null && draft === null;
+    return rulerOn() && (((mode === "picking" || mode === "adjust") && !measuring) || ruling);
+  }
+  function renderBands(target, box) {
+    bandsLayer?.remove();
+    bandsLayer = null;
+    if (target === null || !bandContext()) return;
+    const rect = boxOfRect(box);
+    const model = boxModelOf(target);
+    const bands = [...marginBandsFor(target, rect, model), ...paddingBandsFor(target, rect, model), ...gapBandsFor(target, rect, model)];
     if (bands.length === 0) return;
-    spacingLayer = el("div", { class: "lr-gap-bands" });
+    bandsLayer = el("div", { class: "lr-bands" });
     for (const band of bands) {
-      const node = el("div", { class: `lr-gap-band lr-gap-${band.kind}` });
-      node.style.transform = `translate(${band.x}px, ${band.y}px)`;
-      node.style.width = `${band.w}px`;
-      node.style.height = `${band.h}px`;
-      if (Math.min(band.w, band.h) >= 14) node.append(el("span", { class: "lr-gap-value" }, `${band.value}px`));
-      spacingLayer.append(node);
+      bandsLayer.append(el("div", { class: `band band-${band.kind}`, style: boxStyleOfRect(band.box) }));
     }
-    fixedLayer.append(spacingLayer);
+    for (const band of bands) {
+      if (band.labelled !== true) continue;
+      bandsLayer.append(el("span", { class: `band-value band-value-${band.kind}`, style: centerAt(band.box) }, String(roundPx(band.value)), band.utility !== undefined ? el("span", { class: "band-utility" }, band.utility) : null));
+    }
+    fixedLayer.append(bandsLayer);
   }
   function showHighlight(target) {
     clearHighlight();
@@ -3090,7 +3355,7 @@
     );
     highlightLabel.style.transform = `translate(${Math.max(4, box.left)}px, ${below ? box.bottom + 6 : box.top - 26}px)`;
     fixedLayer.append(highlightEl, highlightLabel);
-    renderSpacingBands(target, box);
+    renderBands(target, box);
   }
 
   let revealTimer = null;
@@ -3160,10 +3425,14 @@
     "mousemove",
     (event) => {
       const inHost = event.composedPath().some((n) => n === host || (n instanceof Node && host.contains(n)));
-      if (meterAlt && meterRef !== null && !inHost) {
-        renderMeter(event.target instanceof Element ? event.target : null);
+      if (measuring && rulerOn()) {
+        const measureTarget = !inHost && event.target instanceof Element ? event.target : null;
+        if (measureTarget !== null && rulerAnchor !== null && measureTarget !== rulerAnchor.element) rulerMeasuredFrom = measureTarget;
+        if (measureTarget !== null && draft === null && rulerAnchor !== null) clearHighlight();
+        renderGuides(measureTarget);
       }
-      if ((mode === null && !groupMode) || draft !== null) return;
+      const ruling = measuring && rulerAnchor === null && draft === null;
+      if ((mode === null && !groupMode && !ruling) || draft !== null) return;
       if (inHost) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!target || target === hovered) return;
@@ -3175,7 +3444,7 @@
   document.addEventListener(
     "click",
     (event) => {
-      if (mode === null && !groupMode) return;
+      if (mode === null && !groupMode && !(measuring && rulerOn())) return;
       if (event.composedPath().some((n) => n === host || (n instanceof Node && host.contains(n)))) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
@@ -3183,7 +3452,11 @@
       event.stopPropagation();
       if (mode === "picking") {
         if (duplicateArmed !== null) createDuplicatePin(target, event);
-        else openDraft(target, event);
+        else {
+          const parent = target.parentElement;
+          const measureParent = measuring && rulerOn() && parent !== null && parent !== document.documentElement;
+          openDraft(target, event, measureParent ? { element: parent, parent: true } : undefined);
+        }
 
         setMode(null);
       } else if (mode === "adjust") {
@@ -3193,6 +3466,20 @@
         event.preventDefault();
         event.stopPropagation();
         void groupPick(target);
+      } else if (measuring && rulerOn()) {
+        if (draft !== null) {
+          draft.measuredTo = target === draft.anchorEl ? null : { element: target, label: quickLabel(target), parent: false };
+          syncMeasuredChip();
+          renderGuides(target);
+        } else {
+          const same = rulerAnchor !== null && rulerAnchor.element === target;
+          const rect = target.getBoundingClientRect();
+          rulerAnchor = same ? null : { element: target, offsets: { ox: event.clientX - rect.left, oy: event.clientY - rect.top } };
+          rulerMeasuredFrom = null;
+          setHint(rulerAnchor !== null ? t("rulerAnchorHint") : null);
+          const focused = host.shadowRoot?.activeElement;
+          if (focused instanceof HTMLElement) focused.blur();
+        }
       }
     },
     true
@@ -3203,7 +3490,7 @@
       closeGridStepper();
       return true;
     }
-    resetMeter();
+    clearGuides();
     if (focusState.current !== null) {
       exitFocusMode();
       return true;
@@ -3229,6 +3516,11 @@
     if (draft !== null) {
       discardDraft();
     } else if (mode !== null) setMode(null);
+    else if (rulerAnchor !== null) {
+      rulerAnchor = null;
+      rulerMeasuredFrom = null;
+      setHint(null);
+    }
     return true;
   }
 
@@ -3237,7 +3529,7 @@
     (event) => {
       const from = event.composedPath?.()[0] ?? event.target;
       const tag = from?.tagName;
-      if (meterAltKeydown(event)) return;
+      if (rulerAltKeydown(event)) return;
       if (event.key === "Escape" && captureAbort !== null) {
         event.preventDefault();
         event.stopPropagation();
@@ -3277,9 +3569,20 @@
       }
       // One key arms one mode: the first match wins, so a settings file that names the same key
       // for two modes cannot arm both at once.
-      if (hotkeyMatches(event, hotkeyComment)) { if (drawMode) toggleDraw(false); setMode(mode === "picking" ? null : "picking"); }
+      if (hotkeyMatches(event, hotkeyComment)) {
+        if (drawMode) toggleDraw(false);
+        if (mode === "picking") setMode(null);
+        else if (draft === null && rulerAnchor !== null && rulerAnchor.element.isConnected) {
+          const anchor = rulerAnchor;
+          const other = rulerMeasuredFrom !== null && rulerMeasuredFrom.isConnected ? rulerMeasuredFrom : null;
+          const rect = anchor.element.getBoundingClientRect();
+          openDraft(anchor.element, { clientX: rect.left + anchor.offsets.ox, clientY: rect.top + anchor.offsets.oy }, other !== null ? { element: other, parent: false } : undefined);
+        }
+        else setMode(mode === "picking" ? null : "picking");
+      }
       else if (hotkeyMatches(event, hotkeyAdjust)) { if (drawMode) toggleDraw(false); setMode(mode === "adjust" ? null : "adjust"); }
       else if (hotkeyMatches(event, hotkeyDraw)) toggleDraw();
+      else if (hotkeyMatches(event, hotkeyRuler)) toggleRuler();
       else if (hotkeyMatches(event, hotkeyHidePins)) setHidden(!hidden);
       if (event.key === "Escape") {
         handleEscape(event);
@@ -3296,7 +3599,7 @@
   document.addEventListener(
     "keyup",
     (event) => {
-      meterAltKeyup(event);
+      rulerAltKeyup(event);
     },
     true
   );
@@ -3307,13 +3610,15 @@
     if (mode !== "picking" && duplicateArmed !== null) duplicateArmed = null;
     if (mode !== "picking" && mode !== "adjust") clearHighlight();
     if (mode === "picking") {
-      setHint(t("pickHint"));
+      rulerAnchor = null;
+      rulerMeasuredFrom = null;
+      setHint(rulerOn() ? `${t("pickHint")} · ${t("rulerMeasureSuffix")}` : t("pickHint"));
       closePanels();
     } else if (mode === "adjust") {
       setHint(t("adjustHint"));
       closePanels();
     } else {
-      setHint(null);
+      setHint(rulerAnchor !== null ? t("rulerAnchorHint") : null);
     }
     updateToolbar();
   }
@@ -4181,11 +4486,14 @@
     applyPanelPosition(composerNode, "composer");
     wirePanelDrag(composerNode, "composer", placeComposerDefault);
     wireCommentGrowth(textarea);
+    syncMeasuredChip();
     textarea.focus({ preventScroll: true });
   }
 
-  function openDraft(target, event) {
+  function openDraft(target, event, measuredTo) {
     pastedShot = null;
+    rulerAnchor = null;
+    rulerMeasuredFrom = null;
     const rect = target.getBoundingClientRect();
     draft = {
       anchorEl: target,
@@ -4193,6 +4501,7 @@
       label: quickLabel(target),
       component: reactComponentName(target),
       pseudo: "",
+      measuredTo: measuredTo ?? null,
       rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
       offsets: { ox: event ? event.clientX - rect.left : rect.width / 2, oy: event ? event.clientY - rect.top : rect.height / 2 }
     };
@@ -4228,6 +4537,8 @@
     };
     if (viewportPresetWidth !== null) pin.viewportWidth = viewportPresetWidth;
     if (draft.pseudo !== "") pin.pseudo = draft.pseudo;
+    const spacing = spacingForDraft();
+    if (spacing !== null) pin.spacing = spacing;
     if (pastedShot !== null) pin.pastedShot = pastedShot;
     pins.push(pin);
     savePins();
@@ -4260,7 +4571,8 @@
         groupId: p.groupId ?? null,
         viewportWidth: p.viewportWidth ?? null,
         pseudo: p.pseudo ?? "",
-        viewport: p.viewport ?? null
+        viewport: p.viewport ?? null,
+        spacing: p.spacing ?? null
       }))
     };
     try {

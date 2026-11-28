@@ -21,7 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The inspector color control gains a page eyedropper.** The native `EyeDropper` API is used when available, and a capture based picker that samples any pixel of a full page screenshot serves as the fallback; the picked color applies straight to the property being edited. ([`20704a2`](https://github.com/klaus-2/dsh-redline/commit/20704a2))
 
-- **Hovering an element in adjust mode shows its spacing.** DevTools style bands frame the hovered element with the margin bands outside and the padding bands inside, labelled with their pixel values when they fit, and they follow the highlight lifecycle. ([`d130f14`](https://github.com/klaus-2/dsh-redline/commit/d130f14))
+- **The ruler brings Tencil's measuring to the overlay.** A toolbar toggle (or `R`) turns on the ruler: holding Alt shows the red Figma style distance guides from the hovered element to its parent, from the comment's element to the hovered one, or from an element picked with an Alt click, with dashed extensions and the measured pixels on the line. The spacing measured with Alt rides along with the comment and can be dropped from the composer chip, and hovering with the ruler on shades the element's margin, padding and flex gap devtools style with the Tailwind utility that sets each value. Ported from Tencil (Apache 2.0, see THIRD-PARTY-NOTICES.md) and replacing the old Alt distance meter.
 
 - **Holding Shift snaps line and arrow drags to 45 degree steps.** The dragged endpoint locks to the nearest 45 degree direction without losing its length, and the current angle is painted near the endpoint during the drag. ([`594ccd9`](https://github.com/klaus-2/dsh-redline/commit/594ccd9))
 

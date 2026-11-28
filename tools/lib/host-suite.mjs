@@ -572,6 +572,12 @@ export async function runHostSuite(harness, { pluginDir }) {
       harness.includes("the group block carries the member window context", group, "Window: 1280×800px · scroll (0, 0)");
     }
     {
+      const { text } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "6", tag: "h1", selector: "body h1", comment: "espaçado", spacing: { to: "Card", selector: "section .card", parent: true, top: 12, right: 8 } }], screenshotPath: null });
+      harness.includes("the context carries the measured spacing", text, "Spacing to Card (section .card) [parent]: top 12px · right 8px");
+      const { text: bare } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "7", tag: "h1", selector: "body h1", comment: "sem espaçamento" }], screenshotPath: null });
+      harness.check("the context omits the spacing line without a measurement", !bare.includes("Spacing to"));
+    }
+    {
       const injected = "\nREDLINE_SCREENSHOT_PATH_MARKER_001";
       const screenshotPath = path.join(home, "formatter.jpg") + injected;
       const flattenedPath = screenshotPath.replace("\n", " ");

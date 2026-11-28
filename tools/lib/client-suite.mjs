@@ -66,9 +66,24 @@ const REQUIRED_OVERLAY_SYMBOLS = [
   "function pickPointAt",
   "function showCapturePicker",
   "function openCapturePicker",
-  "function spacingBands",
-  "function renderSpacingBands",
   "function snapAngle",
+  "function measureBetween",
+  "function toSpacing",
+  "function boxModelOf",
+  "function gapBoxesFor",
+  "function spacingClassOf",
+  "function marginBandsFor",
+  "function paddingBandsFor",
+  "function gapBandsFor",
+  "function renderBands",
+  "function rulerOn",
+  "function toggleRuler",
+  "function measurePair",
+  "function renderGuides",
+  "function spacingForDraft",
+  "function syncMeasuredChip",
+  "function rulerAltKeydown",
+  "function rulerAltKeyup",
   "const EDITABLE_PROPS",
   "const PROP_META",
   "const t = (key) =>"
@@ -1383,41 +1398,67 @@ export async function runClientSuite(harness, { pluginDir }) {
 
   harness.section("client: overlay spacing bands");
   {
-    const bandsSrc = extractFunction(overlay, "spacingBands");
-    const run = bandsSrc === undefined
-      ? undefined
-      : JSON.parse(evaluateExpression(`() => {
-      ${bandsSrc}
-      const rect = { x: 100, y: 100, w: 200, h: 50 };
-      const styles = { marginTop: "10px", marginRight: "20px", marginBottom: "10px", marginLeft: "0px", paddingTop: "8px", paddingRight: "12px", paddingBottom: "8px", paddingLeft: "12px" };
-      const collapsed = spacingBands({ x: 0, y: 0, w: 100, h: 40 }, { ...styles, marginTop: "-4px", marginRight: "0px" });
-      const autoStyles = { ...styles, marginTop: "auto" };
-      return JSON.stringify([spacingBands(rect, styles), collapsed.length, spacingBands(rect, autoStyles).length]);
-    }`, "spacingBands")());
-    harness.eq("overlay: the spacing bands frame the element with margins out and paddings in",
-      run,
+    const bandHelpers = ["pxValue", "gapBoxesFor", "sideBandsFor", "marginBandsFor", "paddingBandsFor", "gapBandsFor"].map((name) => extractFunction(overlay, name));
+    const classSrc = extractFunction(overlay, "spacingClassOf");
+    const sizeSrc = extractFunction(overlay, "tailwindSize");
+    const rootSrc = extractFunction(overlay, "rootFontSizePx");
+    const bandsRun = bandHelpers.every((src) => src !== undefined) && classSrc !== undefined && sizeSrc !== undefined && rootSrc !== undefined
+      ? JSON.parse(evaluateExpression(`(getComputedStyle, document) => {
+      const SIDE_LETTER = { top: "t", right: "r", bottom: "b", left: "l" };
+      const SIDE_AXIS = { top: "y", right: "x", bottom: "y", left: "x" };
+      ${bandHelpers.join("\n")}
+      ${rootSrc}
+      ${sizeSrc}
+      ${classSrc}
+      const element = { classList: [], children: [
+        { getBoundingClientRect: () => ({ left: 100, top: 100, right: 300, bottom: 120, width: 200, height: 20 }) },
+        { getBoundingClientRect: () => ({ left: 100, top: 130, right: 300, bottom: 140, width: 200, height: 10 }) }
+      ] };
+      const box = { left: 100, top: 100, right: 300, bottom: 150 };
+      const model = { margin: [10, 20, 10, 0], padding: [8, 12, 8, 12], border: [0, 0, 0, 0], gap: { row: 10, column: 0 } };
+      const margins = marginBandsFor(element, box, model).map((band) => [band.kind, band.box.left, band.box.top, band.box.right, band.box.bottom, band.value]);
+      const paddings = paddingBandsFor(element, box, model).map((band) => [band.kind, band.box.left, band.box.top, band.box.right, band.box.bottom, band.value]);
+      const gaps = gapBandsFor(element, box, model);
+      return JSON.stringify([margins, paddings, gaps.length, gaps[0]?.value, gaps[0]?.labelled]);
+    }`, "marginBandsFor")(() => ({ fontSize: "16px" }), { documentElement: {} }))
+      : undefined;
+    harness.eq("overlay: the devtools bands frame margins out, paddings in and flex gaps between",
+      bandsRun,
       [
-        [
-          { kind: "margin", side: "top", x: 100, y: 90, w: 200, h: 10, value: 10 },
-          { kind: "margin", side: "bottom", x: 100, y: 150, w: 200, h: 10, value: 10 },
-          { kind: "margin", side: "right", x: 300, y: 100, w: 20, h: 50, value: 20 },
-          { kind: "padding", side: "top", x: 100, y: 100, w: 200, h: 8, value: 8 },
-          { kind: "padding", side: "bottom", x: 100, y: 142, w: 200, h: 8, value: 8 },
-          { kind: "padding", side: "left", x: 100, y: 100, w: 12, h: 50, value: 12 },
-          { kind: "padding", side: "right", x: 288, y: 100, w: 12, h: 50, value: 12 }
-        ],
-        5,
-        6
+        [["margin", 100, 90, 320, 100, 10], ["margin", 300, 100, 320, 150, 20], ["margin", 100, 150, 320, 160, 10]],
+        [["padding", 100, 100, 300, 108, 8], ["padding", 288, 108, 300, 142, 12], ["padding", 100, 142, 300, 150, 8], ["padding", 100, 108, 112, 142, 12]],
+        1,
+        10,
+        true
       ]);
-    const renderBody = extractFunction(overlay, "renderSpacingBands") ?? "";
-    harness.check("overlay: the bands render only in adjust mode with the px labels on thick bands",
-      renderBody.includes('mode !== "adjust"') && renderBody.includes("lr-gap-band") && renderBody.includes("Math.min(band.w, band.h) >= 14"),
-      "render body missing");
+    const classRun = classSrc === undefined || sizeSrc === undefined || rootSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`(getComputedStyle, document) => {
+      const SIDE_LETTER = { top: "t", right: "r", bottom: "b", left: "l" };
+      const SIDE_AXIS = { top: "y", right: "x", bottom: "y", left: "x" };
+      ${rootSrc}
+      ${sizeSrc}
+      ${classSrc}
+      return JSON.stringify([
+        spacingClassOf({ classList: ["pt-4"] }, "padding", "top", 16),
+        spacingClassOf({ classList: ["pt-6"] }, "padding", "top", 16),
+        spacingClassOf({ classList: ["gap-y-2"] }, "gap", "row", 8),
+        spacingClassOf({ classList: ["px-[18px]"] }, "padding", "left", 18)
+      ]);
+    }`, "spacingClassOf")(() => ({ fontSize: "16px" }), { documentElement: {} }));
+    harness.eq("overlay: the band labels name the tailwind utility that sets the computed value",
+      classRun,
+      ["pt-4", undefined, "gap-y-2", "px-[18px]"]);
+    const renderBandsBody = extractFunction(overlay, "renderBands") ?? "";
+    harness.check("overlay: the bands render from the box model with the utility chips",
+      renderBandsBody.includes("boxModelOf(") && renderBandsBody.includes("band-value-") && renderBandsBody.includes("band-utility"),
+      "renderBands body missing");
     harness.check("overlay: the bands follow the highlight lifecycle",
-      template.includes("renderSpacingBands(target, box);") && template.includes("spacingLayer?.remove();"),
+      template.includes("renderBands(target, box);") && template.includes("bandsLayer?.remove();"),
       "highlight wiring missing");
-    harness.includes("overlay: the margin and padding bands are styled", overlay, ".lr-gap-margin");
-    harness.includes("overlay: the padding bands are styled", overlay, ".lr-gap-padding");
+    harness.includes("overlay: the devtools band colours are styled", overlay, ".band-margin");
+    harness.includes("overlay: the padding band colours are styled", overlay, ".band-padding");
+    harness.includes("overlay: the gap bands hatch", overlay, "repeating-linear-gradient");
   }
 
   harness.section("client: overlay angle snapping");
@@ -2364,149 +2405,154 @@ return { setGrid, state: () => ({ gridOn, gridLayer, gridResize }), setLayer: (v
       JSON.stringify({ afterEnable, afterDisable, reAdded: added.length, ready: sandbox !== undefined }));
   }
 
-  harness.section("client: overlay alt distance meter");
+  harness.section("client: overlay ruler");
   {
-    const gapsSource = extractFunction(overlay, "meterGaps");
-    const gaps = gapsSource === undefined ? undefined : evaluateExpression(gapsSource, "meterGaps");
-    const sideA = { left: 0, right: 100, top: 0, bottom: 50 };
-    const sideB = { left: 150, right: 250, top: 0, bottom: 50 };
-    const stackedB = { left: 0, right: 100, top: 80, bottom: 130 };
-    const diagonalB = { left: 150, right: 250, top: 100, bottom: 150 };
-    const overlappingB = { left: 50, right: 150, top: 25, bottom: 75 };
-    harness.check("overlay: meterGaps measures the facing gaps exactly",
-      gaps !== undefined &&
-      gaps(sideA, sideB).horizontal === 50 && gaps(sideA, sideB).vertical === null &&
-      gaps(sideB, sideA).horizontal === 50 && gaps(sideB, sideA).vertical === null &&
-      gaps(sideA, stackedB).horizontal === null && gaps(sideA, stackedB).vertical === 30 &&
-      gaps(sideA, diagonalB).horizontal === 50 && gaps(sideA, diagonalB).vertical === 50 &&
-      gaps(sideA, overlappingB).horizontal === null && gaps(sideA, overlappingB).vertical === null,
-      JSON.stringify({ side: gaps?.(sideA, sideB), stacked: gaps?.(sideA, stackedB), diagonal: gaps?.(sideA, diagonalB), overlapping: gaps?.(sideA, overlappingB) }));
+    const betweenSrc = extractFunction(overlay, "measureBetween");
+    const helpers = ["boxOfRect", "roundPx", "overlapCenter", "guideVertical", "guideHorizontal"].map((name) => extractFunction(overlay, name));
+    const run = betweenSrc === undefined || helpers.some((src) => src === undefined)
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${helpers.join("\n")}
+      ${betweenSrc}
+      const a = { left: 0, top: 0, right: 100, bottom: 50 };
+      const side = measureBetween(a, { left: 150, top: 0, right: 250, bottom: 50 });
+      const stacked = measureBetween(a, { left: 0, top: 80, right: 100, bottom: 130 });
+      const diagonal = measureBetween(a, { left: 150, top: 80, right: 250, bottom: 120 });
+      const nested = measureBetween({ left: 0, top: 0, right: 200, bottom: 100 }, { left: 50, top: 25, right: 120, bottom: 60 });
+      const overlapping = measureBetween({ left: 0, top: 0, right: 100, bottom: 100 }, { left: 50, top: 50, right: 150, bottom: 150 });
+      return JSON.stringify([side, stacked, diagonal, nested.length, overlapping.map((guide) => guide.value)]);
+    }`, "measureBetween")());
+    harness.eq("overlay: measureBetween measures Figma style, with extensions off the overlap",
+      run,
+      [
+        [{ side: "right", value: 50, from: { x: 100, y: 25 }, to: { x: 150, y: 25 } }],
+        [{ side: "bottom", value: 30, from: { x: 50, y: 50 }, to: { x: 50, y: 80 } }],
+        [
+          { side: "bottom", value: 30, from: { x: 50, y: 50 }, to: { x: 50, y: 80 }, extension: { from: { x: 150, y: 80 }, to: { x: 50, y: 80 } } },
+          { side: "right", value: 50, from: { x: 100, y: 25 }, to: { x: 150, y: 25 }, extension: { from: { x: 150, y: 80 }, to: { x: 150, y: 25 } } }
+        ],
+        4,
+        [50, 50, 50, 50]
+      ]);
   }
   {
-    const refSource = extractFunction(overlay, "meterReference");
-    const run = refSource === undefined ? undefined : evaluateExpression(`(adjustPanel, adjustTarget, openPinId, pins, locate) => {
-${refSource}
-return meterReference;
-}`, "meterReference");
-    const adjustEl = { tag: "adjust" };
-    const pinEl = { tag: "pin" };
-    const pin = { id: "p1", selector: "#pin-el" };
-    const withBoth = run === undefined ? undefined : run({ open: true }, adjustEl, "p1", [pin], () => pinEl);
-    const pinOnly = run === undefined ? undefined : run(null, null, "p1", [pin], () => pinEl);
-    const adjustWithoutTarget = run === undefined ? undefined : run({ open: true }, null, "p1", [pin], () => pinEl);
-    const nothing = run === undefined ? undefined : run(null, null, null, [], () => pinEl);
-    const stalePin = run === undefined ? undefined : run(null, null, "pX", [pin], () => pinEl);
-    harness.check("overlay: meterReference prefers the adjust target and falls back to the open pin",
-      run !== undefined && withBoth?.() === adjustEl && pinOnly?.() === pinEl && adjustWithoutTarget?.() === pinEl &&
-      nothing?.() === null && stalePin?.() === null,
-      JSON.stringify({ both: withBoth?.()?.tag, pinOnly: pinOnly?.()?.tag, adjustWithoutTarget: adjustWithoutTarget?.()?.tag, nothing: nothing?.() ?? "null", stale: stalePin?.() ?? "null" }));
+    const pairSrc = extractFunction(overlay, "measurePair");
+    const htmlRoot = { tag: "html" };
+    const run = pairSrc === undefined
+      ? undefined
+      : evaluateExpression(`(document) => {
+let draft = null;
+let rulerAnchor = null;
+let mode = null;
+let measuring = true;
+let rulerHovered = null;
+${pairSrc}
+return {
+  pair: measurePair,
+  set: (patch) => {
+    if ("draft" in patch) draft = patch.draft;
+    if ("rulerAnchor" in patch) rulerAnchor = patch.rulerAnchor;
+    if ("mode" in patch) mode = patch.mode;
+    if ("measuring" in patch) measuring = patch.measuring;
+    if ("rulerHovered" in patch) rulerHovered = patch.rulerHovered;
+  }
+};
+}`, "measurePair")({ documentElement: htmlRoot });
+    const anchorEl = { tag: "anchor", isConnected: true };
+    const otherEl = { tag: "other", isConnected: true };
+    const parentEl = { tag: "parent", isConnected: true };
+    const childEl = { tag: "child", isConnected: true, parentElement: parentEl };
+    const htmlChild = { tag: "deep", isConnected: true, parentElement: htmlRoot };
+    run?.set({ draft: null, rulerAnchor: null, mode: null, measuring: true, rulerHovered: null });
+    run?.set({ rulerAnchor: { element: anchorEl }, rulerHovered: otherEl });
+    const anchorCase = run?.pair();
+    run?.set({ draft: { anchorEl: anchorEl, measuredTo: { element: otherEl } }, rulerAnchor: null, measuring: false });
+    const draftCase = run?.pair();
+    run?.set({ draft: null, rulerAnchor: null, mode: "picking", measuring: true, rulerHovered: childEl });
+    const pickingCase = run?.pair();
+    run?.set({ rulerHovered: htmlChild });
+    const htmlCase = run?.pair();
+    harness.check("overlay: the measured pair is anchor, draft target or the picking parent",
+      run !== undefined &&
+      JSON.stringify(anchorCase) === JSON.stringify([anchorEl, otherEl]) &&
+      JSON.stringify(draftCase) === JSON.stringify([anchorEl, otherEl]) &&
+      JSON.stringify(pickingCase) === JSON.stringify([childEl, parentEl]) &&
+      htmlCase === null,
+      JSON.stringify({ anchorCase, draftCase, pickingCase, htmlCase }));
   }
   {
-    const renderSource = extractFunction(overlay, "renderMeter");
-    const clearSource = extractFunction(overlay, "clearMeter");
-    const gapsSource = extractFunction(overlay, "meterGaps");
-    const ready = renderSource !== undefined && clearSource !== undefined && gapsSource !== undefined;
-    const appended = [];
-    const pending = [];
-    const cancelled = [];
-    const fixedLayer = { append: (node) => appended.push(node) };
-    const el = (tag, attrs = {}, ...children) => {
-      const node = { tag, props: attrs, children: [], style: {} };
-      for (const kid of children) { if (kid !== null && kid !== undefined) node.children.push(kid); }
-      node.append = (...kids) => { for (const kid of kids) { if (kid !== null && kid !== undefined) node.children.push(kid); } return node; };
-      node.remove = () => { node.removed = (node.removed ?? 0) + 1; };
-      return node;
-    };
-    const run = ready ? evaluateExpression(`(el, fixedLayer, requestAnimationFrame, cancelAnimationFrame) => {
-${gapsSource}
-let meterAlt = true;
-let meterRef = null;
-let meterLayer = null;
-let meterRaf = 0;
-${clearSource}
-${renderSource}
-return { render: renderMeter, clear: clearMeter, setRef: (value) => { meterRef = value; }, layer: () => meterLayer, raf: () => meterRaf };
-}`, "renderMeter") : undefined;
-    const sandbox = run === undefined ? undefined : run(el, fixedLayer, (fn) => { pending.push(fn); return 42; }, (handle) => cancelled.push(handle));
-    const refEl = { getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 50, width: 100, height: 50 }) };
-    const targetEl = { getBoundingClientRect: () => ({ left: 150, top: 0, right: 250, bottom: 50, width: 100, height: 50 }) };
-    sandbox?.setRef(refEl);
-    sandbox?.render(targetEl);
-    sandbox?.render(targetEl);
-    const scheduled = pending.length;
-    pending[0]?.();
-    const layer = appended[0];
-    const parts = layer?.children ?? [];
-    sandbox?.clear();
-    const afterClear = { removed: layer?.removed, layer: sandbox?.layer(), raf: sandbox?.raf() };
-    sandbox?.render(targetEl);
-    sandbox?.clear();
-    harness.check("overlay: renderMeter draws the facing gap lines, labels and boxes and clearMeter tears it all down",
-      sandbox !== undefined && scheduled === 1 && sandbox.raf() === 0 && appended.length === 1 &&
-      layer?.props?.class === "lr-meter" && parts.length === 4 &&
-      parts[0].props.class === "lr-meter-line" && parts[0].props.style === "left:100px;top:25px;width:50px;height:0" &&
-      parts[1].props.class === "lr-meter-label" && parts[1].children[0] === "50px" && parts[1].props.style === "left:125px;top:25px" &&
-      parts[2].props.class === "lr-meter-box" && parts[2].props.style === "left:0px;top:0px;width:100px;height:50px" &&
-      parts[3].props.class === "lr-meter-box" && parts[3].props.style === "left:150px;top:0px;width:100px;height:50px" &&
-      afterClear.removed === 1 && afterClear.layer === null && afterClear.raf === 0 &&
-      cancelled.length === 1 && cancelled[0] === 42 && appended.length === 1,
-      JSON.stringify({ scheduled, parts: parts.map((part) => part.props.class), label: parts[1]?.children[0], styles: parts.map((part) => part.props.style), afterClear, cancelled, appended: appended.length }));
-  }
-  {
-    const keydownSource = extractFunction(overlay, "meterAltKeydown");
-    const keyupSource = extractFunction(overlay, "meterAltKeyup");
-    const run = keydownSource === undefined || keyupSource === undefined ? undefined : evaluateExpression(`(meterReference, clearMeter, setHint, t) => {
-let meterAlt = false;
-let meterRef = null;
+    const keydownSource = extractFunction(overlay, "rulerAltKeydown");
+    const keyupSource = extractFunction(overlay, "rulerAltKeyup");
+    const run = keydownSource === undefined || keyupSource === undefined ? undefined : evaluateExpression(`(rulerOn, clearGuides) => {
+let measuring = false;
 ${keydownSource}
 ${keyupSource}
-return { keydown: meterAltKeydown, keyup: meterAltKeyup, state: () => ({ meterAlt, meterRef }) };
-}`, "meterAltKeydown");
+return { keydown: rulerAltKeydown, keyup: rulerAltKeyup, state: () => measuring };
+}`, "rulerAltKeydown");
     const mk = (props) => ({ prevented: false, preventDefault() { this.prevented = true; }, ...props });
-    let referenceCalls = 0;
-    let clearCalls = 0;
-    let hints = [];
-    const adjustEl = { tag: "adjust" };
-    const sandbox = run === undefined ? undefined : run(() => { referenceCalls += 1; return adjustEl; }, () => { clearCalls += 1; }, (text) => { hints.push(text); }, (key) => key);
-    const altDown1 = mk({ key: "Alt" });
-    const down1 = sandbox?.keydown(altDown1);
-    const afterFirst = sandbox?.state();
-    const altDown2 = mk({ key: "Alt" });
-    const down2 = sandbox?.keydown(altDown2);
-    const afterSecond = sandbox?.state();
+    let clears = 0;
+    const sandbox = run === undefined ? undefined : run(() => true, () => { clears += 1; });
+    const offSandbox = run === undefined ? undefined : run(() => false, () => { clears += 1; });
+    const onDown = mk({ key: "Alt" });
+    const downOn = sandbox?.keydown(onDown);
+    const afterDown = sandbox?.state();
     const plainDown = mk({ key: "z" });
     const downPlain = sandbox?.keydown(plainDown);
-    const altUp = mk({ key: "Alt" });
-    const up = sandbox?.keyup(altUp);
-    const afterUp = sandbox?.state();
-    const hintsBefore = hints.length;
-    const nullSandbox = run === undefined ? undefined : run(() => null, () => { clearCalls += 1; }, (text) => { hints.push(text); }, (key) => key);
-    const nullDown = mk({ key: "Alt" });
-    nullSandbox?.keydown(nullDown);
-    const hintsAfterNull = hints.length;
-    harness.check("overlay: alt keydown arms the meter once and keyup disarms it",
-      sandbox !== undefined && down1 === true && altDown1.prevented === true && afterFirst.meterAlt === true &&
-      afterFirst.meterRef === adjustEl && referenceCalls === 1 &&
-      down2 === true && afterSecond.meterAlt === true && referenceCalls === 1 &&
+    const offDown = mk({ key: "Alt" });
+    offSandbox?.keydown(offDown);
+    const offState = offSandbox?.state();
+    const up = sandbox?.keyup(mk({ key: "Alt" }));
+    harness.check("overlay: alt arms measuring and only prevents default with the ruler on",
+      sandbox !== undefined && downOn === true && onDown.prevented === true && afterDown === true &&
       downPlain === false && plainDown.prevented === false &&
-      up === true && altUp.prevented === true && afterUp.meterAlt === false && clearCalls === 1 &&
-      nullSandbox !== undefined && nullDown.prevented === true && hintsBefore === 0 && hintsAfterNull === 1 &&
-      hints[0] === "distanceMeter" && nullSandbox.state().meterAlt === true && nullSandbox.state().meterRef === null &&
-      overlay.includes("if (meterAltKeydown(event)) return;") &&
-      overlay.indexOf("if (meterAltKeydown(event)) return;") < overlay.indexOf("if (tag === \"INPUT\"") &&
-      /document\.addEventListener\(\s*"keyup"/.test(overlay) && overlay.includes("meterAltKeyup(event);"),
-      JSON.stringify({ down1, down2, downPlain, up, referenceCalls, clearCalls, hints, prevented: [altDown1.prevented, altDown2.prevented, plainDown.prevented, altUp.prevented] }));
+      offDown.prevented === false && offState === true &&
+      up === true && sandbox.state() === false && clears === 1,
+      JSON.stringify({ downOn, downPlain, up, clears }));
+    const toggleBody = extractFunction(overlay, "toggleRuler") ?? "";
+    const switchBody = extractFunction(overlay, "writeSwitchValue") ?? "";
+    harness.check("overlay: the ruler toggle persists the session switch and clears the anchor",
+      toggleBody.includes('writeSwitchValue("lr-ruler"') && switchBody.includes("sessionStorage.setItem") &&
+      toggleBody.includes("rulerAnchor = null") && toggleBody.includes("clearGuides()"),
+      "toggleRuler body missing");
+    harness.check("overlay: the toolbar carries the ruler toggle with the struck through off state",
+      overlay.includes('rulerBtn.classList.toggle("tool-off", !rulerToggle)') && overlay.includes("ICONS.rulerOff") && overlay.includes('"aria-pressed", String(rulerToggle)'),
+      "toolbar ruler wiring missing");
   }
   {
+    const guidesBody = extractFunction(overlay, "renderGuides") ?? "";
+    harness.check("overlay: renderGuides draws the measure boxes, guides, extensions and values",
+      guidesBody.includes("measure-box") && guidesBody.includes("measure-target") && guidesBody.includes("guide-extension") && guidesBody.includes("guide-value") && guidesBody.includes("measureBetween("),
+      "renderGuides body missing");
     const mousemoveAt = overlay.indexOf("\"mousemove\"");
-    const span = mousemoveAt === -1 ? "" : overlay.slice(mousemoveAt, mousemoveAt + 900);
+    const span = mousemoveAt === -1 ? "" : overlay.slice(mousemoveAt, mousemoveAt + 1200);
     const inHostAt = span.indexOf("const inHost = event.composedPath()");
-    const meterAt = span.indexOf("if (meterAlt && meterRef !== null && !inHost)");
-    const modeAt = span.indexOf("(mode === null && !groupMode) || draft !== null");
-    harness.check("overlay: the meter mousemove branch runs before the mode gate and skips host-shadow events",
-      span !== "" && inHostAt !== -1 && meterAt > inHostAt && modeAt > meterAt &&
-      span.includes("renderMeter(event.target instanceof Element ? event.target : null)"),
-      JSON.stringify({ inHostAt, meterAt, modeAt }));
+    const measureAt = span.indexOf("if (measuring && rulerOn()) {");
+    const modeAt = span.indexOf("const ruling = measuring && rulerAnchor === null && draft === null;");
+    harness.check("overlay: the ruler mousemove branch runs before the mode gate and skips host-shadow events",
+      span !== "" && inHostAt !== -1 && measureAt > inHostAt && modeAt > measureAt &&
+      span.includes("renderGuides(measureTarget);"),
+      JSON.stringify({ inHostAt, measureAt, modeAt }));
+    harness.check("overlay: an alt pick while picking measures against the parent",
+      overlay.includes("measureParent ? { element: parent, parent: true } : undefined"),
+      "pick parent wiring missing");
+    harness.check("overlay: a measure click on the open draft toggles the spacing target",
+      overlay.includes("draft.measuredTo = target === draft.anchorEl ? null : { element: target, label: quickLabel(target), parent: false };"),
+      "measuredTo toggle missing");
+    harness.check("overlay: the comment hotkey opens a draft on the ruler anchor",
+      overlay.includes("openDraft(anchor.element, { clientX: rect.left + anchor.offsets.ox, clientY: rect.top + anchor.offsets.oy }"),
+      "anchor comment wiring missing");
+    harness.check("overlay: spacing rides the submitted pin when the ruler measured a target",
+      overlay.includes("const spacing = spacingForDraft();") && overlay.includes("if (spacing !== null) pin.spacing = spacing;") && overlay.includes("spacing: p.spacing ?? null"),
+      "submit spacing wiring missing");
+    harness.check("overlay: the composer chip shows and drops the measured spacing",
+      overlay.includes("composer-measure-label") && overlay.includes("composer-measure-target") && overlay.includes("syncMeasuredChip();"),
+      "chip wiring missing");
+    const rulerKeys = template.includes('"rulerOnTitle": "Ruler on: hold Alt to measure"') && template.includes('"rulerOnTitle": "Régua ligada: segure Alt para medir"')
+      && template.includes('"rulerOnTitle": "标尺已开启：按住 Alt 测量"') && template.includes('"rulerOnTitle": "Линейка включена: удерживайте Alt для измерения"')
+      && template.includes('"rulerAnchorHint"') && template.includes('"rulerMeasureSuffix"') && template.includes('"rulerParent"');
+    harness.check("overlay: the ruler copy is translated in the four inline tables", rulerKeys, "ruler keys missing");
+    harness.includes("overlay: the guides and measure boxes are styled", overlay, ".measure-box");
+    harness.includes("overlay: the guide values are styled", overlay, ".guide-value");
   }
   {
     const scheduleSource = extractFunction(overlay, "scheduleHighlight");
@@ -2517,7 +2563,7 @@ return { keydown: meterAltKeydown, keyup: meterAltKeyup, state: () => ({ meterAl
     const run = scheduleSource === undefined || clearSource === undefined ? undefined : evaluateExpression(`(requestAnimationFrame, cancelAnimationFrame) => {
 let highlightEl = null;
 let highlightLabel = null;
-let spacingLayer = null;
+let bandsLayer = null;
 let hovered = null;
 let hoverRaf = null;
 let hoverPendingTarget = null;
@@ -3831,7 +3877,7 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
     // One key arms one mode: the mode checks are chained, not independent.
     const chained = handler.match(/hotkeyMatches\(event, hotkey(Comment|Adjust|Draw|HidePins)\)/g) ?? [];
     harness.eq("the mode hotkeys are checked in a chain", chained.length, 4);
-    harness.check("one key arms one mode", (handler.match(/\belse if\b/g) ?? []).length === 3, handler.slice(0, 120));
+    harness.check("one key arms one mode", (handler.match(/else if \(hotkeyMatches\(/g) ?? []).length === 4, handler.slice(0, 120));
     harness.check("overlay: the keydown chain arms the hide-pins toggle", handler.includes("hotkeyMatches(event, hotkeyHidePins)") && handler.includes("setHidden(!hidden)"), handler.slice(-160));
     harness.check("the handler does not compare the key on its own", !/event\.key === key(Comment|Adjust|Draw)/.test(overlaySource), "a raw event.key comparison would ignore the modifiers");
 
@@ -5056,7 +5102,7 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
     const postSource = extractFunction(overlay, "postSnapshot") ?? "";
     const guardAt = overlay.indexOf('if (tag === "INPUT" || tag === "TEXTAREA" || from?.isContentEditable === true) return;');
     const keydownAt = guardAt === -1 ? -1 : overlay.lastIndexOf('"keydown"', guardAt);
-    const listenerSpan = keydownAt === -1 ? "" : overlay.slice(keydownAt, keydownAt + 3000);
+    const listenerSpan = keydownAt === -1 ? "" : overlay.slice(keydownAt, keydownAt + 4200);
 
     harness.check("overlay: pushToast appends exactly one toast item to the container it is handed", (() => {
       const pushRun = extractFunction(overlay, "pushToast") === undefined ? undefined : evaluateExpression(`(container, text, ms, makeItem, t, setTimeout) => {\n${extractFunction(overlay, "pushToast")}\nreturn pushToast(container, text, ms, makeItem);\n}`, "pushToast");
@@ -5144,7 +5190,7 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
       harness.check("overlay: the bubble-close branch precedes the audit and draft branches", bubbleIdx !== -1 && draftIdx !== -1 && bubbleIdx < auditIdx && auditIdx < draftIdx, JSON.stringify({ bubbleIdx, auditIdx, draftIdx }));
     }
     {
-      const dispatch = exitSource === "" || escapeSource === "" ? undefined : evaluateExpression(`(focusState, focusSpotlightNode, focusHintNode, focusRepositionTimer, clearTimeout, drawMode, groupMode, adjustPanel, openPinId, pinPanelNode, auditPanelNode, draft, mode, a11yFixHandler, toggleDraw, setGroupMode, closeAdjustPanel, closeAuditPanel, discardDraft, setMode, gridStepper, closeGridStepper, resetMeter) => {
+      const dispatch = exitSource === "" || escapeSource === "" ? undefined : evaluateExpression(`(focusState, focusSpotlightNode, focusHintNode, focusRepositionTimer, clearTimeout, drawMode, groupMode, adjustPanel, openPinId, pinPanelNode, auditPanelNode, draft, mode, a11yFixHandler, toggleDraw, setGroupMode, closeAdjustPanel, closeAuditPanel, discardDraft, setMode, gridStepper, closeGridStepper, clearGuides) => {
 ${exitSource}
 ${escapeSource}
 return { handleEscape, state: () => ({ focusState, openPinId, pinPanelNode, a11yFixHandler }) };
@@ -5485,10 +5531,10 @@ return buildDuplicatePin;
       "the pinned pollStatus shape drifted");
     {
       const handler = /if \(hotkeyMatches\(event, hotkeyComment\)\)[\s\S]*?else if \(hotkeyMatches\(event, hotkeyHidePins\)\)[^\n]*/.exec(overlay)?.[0] ?? "";
-      const chain = handler.match(/hotkeyMatches\(event, hotkey(Comment|Adjust|Draw|HidePins)\)/gu) ?? [];
-      harness.check("overlay: the keydown hotkey chain keeps its four matches and three else-if arms",
-        chain.length === 4 && (handler.match(/\belse if\b/gu) ?? []).length === 3 && handler.includes("setHidden(!hidden)"),
-        JSON.stringify({ matches: chain.length, arms: (handler.match(/\belse if\b/gu) ?? []).length }));
+      const chain = handler.match(/hotkeyMatches\(event, hotkey(Comment|Adjust|Draw|Ruler|HidePins)\)/gu) ?? [];
+      harness.check("overlay: the keydown hotkey chain keeps its five matches and four else-if arms",
+        chain.length === 5 && (handler.match(/else if \(hotkeyMatches\(/gu) ?? []).length === 4 && handler.includes("setHidden(!hidden)"),
+        JSON.stringify({ matches: chain.length, arms: (handler.match(/else if \(hotkeyMatches\(/gu) ?? []).length }));
     }
     harness.check("overlay: the keydown handler never compares the hotkey key on its own", !/event\.key === key(Comment|Adjust|Draw)/u.test(overlay), "a raw event.key comparison would ignore the modifiers");
     harness.check("overlay: the inspector undo shortcut ordering is unchanged", (() => {
