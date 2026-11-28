@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The comment field grows with its text and warns when the note runs long.** The draft, group and pin panel composers now auto grow up to 320px before scrolling, and a discrete counter appears past 240 characters with the 300 character recommendation; the hint is translated in the four languages. ([`a2ba924`](https://github.com/klaus-2/dsh-redline/commit/a2ba924))
+
+- **Deleting a pin offers an Undo.** The deletion toast now carries an Undo action for six seconds that restores the pin with its comment and attachment at the original position and re syncs the host snapshot. ([`ec27601`](https://github.com/klaus-2/dsh-redline/commit/ec27601))
+
+- **A comment can target a `::before` or `::after` pseudo element.** When the pinned element renders visible generated content, the composer offers an element and pseudo target row; the crop stays on the source element, `pin.selector` remains DOM valid, and the context sent to the agent prints the selector with the pseudo suffix. ([`ca6ae60`](https://github.com/klaus-2/dsh-redline/commit/ca6ae60))
+
+- **Every pin records the window context at capture time.** The real frame size and the scroll position ride along with each pin, inside or outside the responsive preview, and the agent context prints a `Window:` line per pin and per group member. ([`f90e986`](https://github.com/klaus-2/dsh-redline/commit/f90e986))
+
+- **Pasting CSS into the inspector fills the recognized adjustments.** A declaration list pasted into the adjust panel comment box applies the properties the inspector knows, expanding `margin`, `padding` and `border` shorthands, and reports the applied and ignored counts; nothing that the manual fields would reject is applied. ([`7baaade`](https://github.com/klaus-2/dsh-redline/commit/7baaade))
+
+- **The inspector color control gains a page eyedropper.** The native `EyeDropper` API is used when available, and a capture based picker that samples any pixel of a full page screenshot serves as the fallback; the picked color applies straight to the property being edited. ([`20704a2`](https://github.com/klaus-2/dsh-redline/commit/20704a2))
+
+- **Hovering an element in adjust mode shows its spacing.** DevTools style bands frame the hovered element with the margin bands outside and the padding bands inside, labelled with their pixel values when they fit, and they follow the highlight lifecycle. ([`d130f14`](https://github.com/klaus-2/dsh-redline/commit/d130f14))
+
+- **Holding Shift snaps line and arrow drags to 45 degree steps.** The dragged endpoint locks to the nearest 45 degree direction without losing its length, and the current angle is painted near the endpoint during the drag. ([`594ccd9`](https://github.com/klaus-2/dsh-redline/commit/594ccd9))
+
 ## [1.10.1] - 2026-11-25
 
 ### Changed
