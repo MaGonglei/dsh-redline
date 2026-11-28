@@ -62,6 +62,10 @@ const REQUIRED_OVERLAY_SYMBOLS = [
   "function parseCssDeclarations",
   "function cssPasteEntries",
   "function applyCssPaste",
+  "function hexFromRgb",
+  "function pickPointAt",
+  "function showCapturePicker",
+  "function openCapturePicker",
   "const EDITABLE_PROPS",
   "const PROP_META",
   "const t = (key) =>"
@@ -1333,6 +1337,45 @@ export async function runClientSuite(harness, { pluginDir }) {
       && template.includes('"cssPastedIgnored": "{n} values ignored"') && template.includes('"cssPastedIgnored": "{n} valores ignorados"')
       && template.includes('"cssPastedIgnored": "忽略 {n} 个值"') && template.includes('"cssPastedIgnored": "Пропущено значений: {n}"');
     harness.check("overlay: the paste result toast is translated in the four inline tables", pasteKeys, "toast keys missing");
+  }
+
+  harness.section("client: overlay color eyedropper");
+  {
+    const hexSrc = extractFunction(overlay, "hexFromRgb");
+    const hexRun = hexSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${hexSrc}
+      return JSON.stringify([hexFromRgb(0, 0, 0), hexFromRgb(255, 255, 255), hexFromRgb(16, 32, 200), hexFromRgb(300, -5, 50.4)]);
+    }`, "hexFromRgb")());
+    harness.eq("overlay: the sampled pixel turns into a clamped hex color", hexRun, ["#000000", "#ffffff", "#1020c8", "#ff0032"]);
+    const pointSrc = extractFunction(overlay, "pickPointAt");
+    const pointRun = pointSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${pointSrc}
+      return JSON.stringify([
+        pickPointAt(100, 200, 1280, 800, 1280, 800),
+        pickPointAt(100, 200, 1280, 800, 640, 400),
+        pickPointAt(2000, 1000, 1280, 800, 1280, 800)
+      ]);
+    }`, "pickPointAt")());
+    harness.eq("overlay: the capture pick maps the click through the capture scale and clamps", pointRun, [{ x: 100, y: 200 }, { x: 50, y: 100 }, { x: 1279, y: 799 }]);
+    const controlBody = extractFunction(overlay, "colorControl") ?? "";
+    harness.check("overlay: the color control carries the eyedropper with the native path first",
+      controlBody.includes("lr-dropper") && controlBody.includes("window.EyeDropper") && controlBody.includes("openCapturePicker("),
+      "eyedropper wiring missing");
+    const pickerBody = extractFunction(overlay, "showCapturePicker") ?? "";
+    const openBody = extractFunction(overlay, "openCapturePicker") ?? "";
+    harness.check("overlay: the capture fallback samples the pixel and hands the hex to the control",
+      pickerBody.includes("pickPointAt(") && pickerBody.includes("getImageData(") && pickerBody.includes("hexFromRgb(") &&
+      openBody.includes("captureCropFor(") && openBody.includes("eyedropperFail"),
+      "capture fallback wiring missing");
+    const dropperKeys = template.includes('"eyedropper": "Pick a color from the page"') && template.includes('"eyedropper": "Escolher uma cor da página"')
+      && template.includes('"eyedropper": "从页面取色"') && template.includes('"eyedropper": "Взять цвет со страницы"')
+      && template.includes('"eyedropperPickHint"') && template.includes('"eyedropperFail"');
+    harness.check("overlay: the eyedropper copy is translated in the four inline tables", dropperKeys, "eyedropper keys missing");
+    harness.includes("overlay: the capture picker layer is styled", overlay, ".lr-color-picker");
   }
 
   harness.section("client: overlay intro tour");
