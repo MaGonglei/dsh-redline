@@ -68,6 +68,7 @@ const REQUIRED_OVERLAY_SYMBOLS = [
   "function openCapturePicker",
   "function spacingBands",
   "function renderSpacingBands",
+  "function snapAngle",
   "const EDITABLE_PROPS",
   "const PROP_META",
   "const t = (key) =>"
@@ -1417,6 +1418,37 @@ export async function runClientSuite(harness, { pluginDir }) {
       "highlight wiring missing");
     harness.includes("overlay: the margin and padding bands are styled", overlay, ".lr-gap-margin");
     harness.includes("overlay: the padding bands are styled", overlay, ".lr-gap-padding");
+  }
+
+  harness.section("client: overlay angle snapping");
+  {
+    const snapSrc = extractFunction(overlay, "snapAngle");
+    const run = snapSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${snapSrc}
+      const from = { x: 0, y: 0 };
+      return JSON.stringify([
+        snapAngle(from, { x: 100, y: 8 }),
+        snapAngle(from, { x: 100, y: 100 }),
+        snapAngle(from, { x: 8, y: 100 }),
+        snapAngle(from, { x: -100, y: 0 }),
+        snapAngle(from, { x: -100, y: -100 })
+      ]);
+    }`, "snapAngle")());
+    harness.eq("overlay: shift locks line and arrow drags to 45 degree steps without losing length",
+      run,
+      [{ x: 100, y: 0, degrees: 0 }, { x: 100, y: 100, degrees: 45 }, { x: 0, y: 100, degrees: 90 }, { x: -100, y: 0, degrees: 180 }, { x: -100, y: -100, degrees: 225 }]);
+    harness.check("overlay: the shift lock applies to line and arrow drags only",
+      template.includes('e.shiftKey && (drawLive.item.type === "line" || drawLive.item.type === "arrow")') &&
+      template.includes("snapAngle({ x: drawLive.item.x, y: drawLive.item.y }, to)") &&
+      template.includes("drawLive.degrees = null;"),
+      "snap wiring missing");
+    const labelIdx = template.indexOf("typeof drawLive.degrees === \"number\"");
+    const labelExcerpt = labelIdx === -1 ? "" : template.slice(labelIdx, labelIdx + 560);
+    harness.check("overlay: the drag paints the angle label near the endpoint",
+      labelExcerpt.includes("strokeText") && labelExcerpt.includes("fillText") && labelExcerpt.includes("°"),
+      labelExcerpt === "" ? "label missing" : labelExcerpt);
   }
 
   harness.section("client: overlay intro tour");
