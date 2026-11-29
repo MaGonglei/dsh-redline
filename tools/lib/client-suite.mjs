@@ -2429,7 +2429,7 @@ return {
     const span = mousemoveAt === -1 ? "" : overlay.slice(mousemoveAt, mousemoveAt + 1200);
     const inHostAt = span.indexOf("const inHost = event.composedPath()");
     const measureAt = span.indexOf("if (measuring && rulerOn()) {");
-    const modeAt = span.indexOf("const ruling = measuring && rulerAnchor === null && draft === null;");
+    const modeAt = span.indexOf("const ruling = measuring && rulerOn() && rulerAnchor === null && draft === null;");
     harness.check("overlay: the ruler mousemove branch runs before the mode gate and skips host-shadow events",
       span !== "" && inHostAt !== -1 && measureAt > inHostAt && modeAt > measureAt &&
       span.includes("renderGuides(measureTarget);"),
@@ -2459,10 +2459,11 @@ return {
   {
     const scheduleSource = extractFunction(overlay, "scheduleHighlight");
     const clearSource = extractFunction(overlay, "clearHighlight");
+    const rulerOnSource = extractFunction(overlay, "rulerOn");
     const pending = [];
     const cancelled = [];
     let rafHandle = 0;
-    const run = scheduleSource === undefined || clearSource === undefined ? undefined : evaluateExpression(`(requestAnimationFrame, cancelAnimationFrame) => {
+    const run = scheduleSource === undefined || clearSource === undefined || rulerOnSource === undefined ? undefined : evaluateExpression(`(requestAnimationFrame, cancelAnimationFrame) => {
 let highlightEl = null;
 let highlightLabel = null;
 let bandsLayer = null;
@@ -2474,11 +2475,14 @@ let groupMode = false;
 let draft = null;
 let measuring = false;
 let rulerAnchor = null;
+let rulerToggle = true;
+let hidden = false;
 let showCalls = [];
 function showHighlight(target) { showCalls.push(target); }
+${rulerOnSource}
 ${clearSource}
 ${scheduleSource}
-return { schedule: scheduleHighlight, clear: clearHighlight, calls: () => showCalls, raf: () => hoverRaf, pendingTarget: () => hoverPendingTarget, setMode: (value) => { mode = value; }, setMeasure: (value) => { measuring = value; } };
+return { schedule: scheduleHighlight, clear: clearHighlight, calls: () => showCalls, raf: () => hoverRaf, pendingTarget: () => hoverPendingTarget, setMode: (value) => { mode = value; }, setMeasure: (value) => { measuring = value; }, setToggle: (value) => { rulerToggle = value; } };
 }`, "scheduleHighlight");
     const sandbox = run === undefined ? undefined : run((fn) => { pending.push(fn); return ++rafHandle; }, (handle) => cancelled.push(handle));
     const first = { tag: "a" };
@@ -2512,6 +2516,18 @@ return { schedule: scheduleHighlight, clear: clearHighlight, calls: () => showCa
     harness.check("overlay: idle alt-measuring rules in the ruling highlight the way tencil does",
       sandbox !== undefined && gatedCalls === 1 && rulingCalls === 2,
       JSON.stringify({ gatedCalls, rulingCalls }));
+    sandbox?.setMeasure(false);
+    sandbox?.setToggle(false);
+    sandbox?.schedule(first);
+    pending[4]?.();
+    const offMeasureCalls = sandbox?.calls().length;
+    sandbox?.setMeasure(true);
+    sandbox?.schedule(first);
+    pending[5]?.();
+    const offRulerCalls = sandbox?.calls().length;
+    harness.check("overlay: alt with the ruler toggled off draws nothing in idle, tencil exact",
+      sandbox !== undefined && offMeasureCalls === 2 && offRulerCalls === 2,
+      JSON.stringify({ offMeasureCalls, offRulerCalls }));
     const mousemoveAt = overlay.indexOf("\"mousemove\"");
     const pickerSpan = mousemoveAt === -1 ? "" : overlay.slice(mousemoveAt, mousemoveAt + 900);
     harness.check("overlay: the picker mousemove branch schedules the highlight instead of painting it inline",
