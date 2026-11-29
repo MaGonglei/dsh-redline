@@ -170,12 +170,6 @@
       "groupCreated": "Group created",
       "viewportLabel": "Preview width",
       "viewportReset": "Full width",
-      "layoutGrid": "Toggle layout grid",
-      "gridColumns": "Columns",
-      "gridGutter": "Gutter",
-      "gridMargin": "Margin",
-      "gridFill": "Fill",
-      "gridOutline": "Outline",
       "rulerOnTitle": "Ruler on: hold Alt to measure",
       "rulerOffTitle": "Ruler off",
       "rulerAria": "Ruler",
@@ -441,12 +435,6 @@
       "groupCreated": "Grupo criado",
       "viewportLabel": "Largura do preview",
       "viewportReset": "Largura total",
-      "layoutGrid": "Alternar grade de layout",
-      "gridColumns": "Colunas",
-      "gridGutter": "Medianiz",
-      "gridMargin": "Margem",
-      "gridFill": "Preenchimento",
-      "gridOutline": "Contorno",
       "rulerOnTitle": "Régua ligada: segure Alt para medir",
       "rulerOffTitle": "Régua desligada",
       "rulerAria": "Régua",
@@ -712,12 +700,6 @@
       "groupCreated": "组已创建",
       "viewportLabel": "预览宽度",
       "viewportReset": "全宽",
-      "layoutGrid": "切换布局网格",
-      "gridColumns": "列数",
-      "gridGutter": "栏间距",
-      "gridMargin": "边距",
-      "gridFill": "填充",
-      "gridOutline": "轮廓",
       "rulerOnTitle": "标尺已开启：按住 Alt 测量",
       "rulerOffTitle": "标尺已关闭",
       "rulerAria": "标尺",
@@ -983,12 +965,6 @@
       "groupCreated": "Группа создана",
       "viewportLabel": "Ширина превью",
       "viewportReset": "Во всю ширину",
-      "layoutGrid": "Сетка макета",
-      "gridColumns": "Колонки",
-      "gridGutter": "Промежуток",
-      "gridMargin": "Поля",
-      "gridFill": "Заливка",
-      "gridOutline": "Контур",
       "rulerOnTitle": "Линейка включена: удерживайте Alt для измерения",
       "rulerOffTitle": "Линейка выключена",
       "rulerAria": "Линейка",
@@ -1231,14 +1207,6 @@
   let screenshotOnSend = SETTINGS.screenshot === false ? false : true;
   let html2canvasReady = null;
   let hidden = false;
-  let gridOn = false;
-  let gridLayer = null;
-  let gridStepper = null;
-  let gridColumns = 12;
-  let gridGutter = 24;
-  let gridMargin = 32;
-  let gridOutline = false;
-  let gridResize = null;
   let rulerToggle = readSwitchValue("lr-ruler");
   let measuring = false;
   let rulerAnchor = null;
@@ -1636,7 +1604,6 @@
     trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>',
     plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
     chev: '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
-    grid: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>'
   };
 
   let drawMode = false;
@@ -2679,12 +2646,6 @@
       if (!tourShown && tourNode === null) startTour();
     }, 1200);
   }
-  const gridBtn = el("button", { class: "tool", title: t("layoutGrid"), "aria-label": t("layoutGrid"), html: ICONS_CANVAS.grid });
-  gridBtn.addEventListener("click", () => {
-    if (gridStepper !== null) setGrid(false);
-    else if (gridOn) openGridStepper();
-    else setGrid(true);
-  });
   const eyeBtn = el("button", { class: "tool", title: "Mostrar/ocultar pins", html: ICONS.eye });
   const auditBtn = el("button", { class: "tool", title: t("a11yAuditPage"), "aria-label": t("a11yAuditPage"), html: ICONS.accessibility });
   auditBtn.addEventListener("click", () => {
@@ -2693,7 +2654,7 @@
   });
     drawBtn = el("button", { class: "tool", title: t("drawTitle") + " (" + formatHotkey(hotkeyDraw) + ")", html: ICONS_CANVAS.brush }, el("span", { class: "tool-label" }, t("drawTool")), el("kbd", {}, formatHotkey(hotkeyDraw)));
     drawBtn.addEventListener("click", () => toggleDraw());
-    toolbar.append(statusDot, divider, commentBtn, pendingSpan, rulerBtn, adjustBtn, drawBtn, groupBtn, viewportBtn, gridBtn, eyeBtn, auditBtn);
+    toolbar.append(statusDot, divider, commentBtn, rulerBtn, pendingSpan, adjustBtn, drawBtn, groupBtn, viewportBtn, eyeBtn, auditBtn);
   wrap.append(hint, toolbar);
   rootDiv.append(wrap);
 
@@ -2721,8 +2682,6 @@
     groupBtn.querySelector(".tool-label").textContent = t("groupBtn");
     viewportBtn.title = t("viewportLabel");
     viewportBtn.setAttribute("aria-label", t("viewportLabel"));
-    gridBtn.title = t("layoutGrid");
-    gridBtn.setAttribute("aria-label", t("layoutGrid"));
     auditBtn.title = t("a11yAuditPage");
     auditBtn.setAttribute("aria-label", t("a11yAuditPage"));
     if (auditPanelNode !== null) {
@@ -2810,7 +2769,6 @@
     commentBtn.classList.toggle("tool-active", mode === "picking");
     adjustBtn.classList.toggle("tool-active", mode === "adjust");
     groupBtn.classList.toggle("tool-active", groupMode);
-    gridBtn.classList.toggle("tool-active", gridOn);
     pendingSpan.textContent = pending > 0 ? t("pendingCount").replace("{n}", pending) : "";
     pendingSpan.style.display = pending > 0 ? "" : "none";
     eyeBtn.innerHTML = hidden ? ICONS.eyeOff : ICONS.eye;
@@ -2819,97 +2777,6 @@
     rulerBtn.innerHTML = rulerToggle ? ICONS.ruler : ICONS.rulerOff;
     rulerBtn.title = `${rulerToggle ? t("rulerOnTitle") : t("rulerOffTitle")} (${formatHotkey(hotkeyRuler)})`;
     absLayer.style.display = hidden ? "none" : "";
-  }
-
-  const GRID_BOUNDS = { columns: [1, 24, 1], gutter: [0, 64, 4], margin: [0, 160, 8] };
-
-  function gridGeometry(columns, innerWidth, gutter, margin) {
-    const columnWidth = Math.max(0, (innerWidth - margin * 2 - (columns - 1) * gutter) / columns);
-    return { margin, gutter, columnWidth, columns };
-  }
-
-  function renderGrid() {
-    if (!gridOn) return;
-    gridLayer?.remove();
-    const geometry = gridGeometry(gridColumns, window.innerWidth, gridGutter, gridMargin);
-    const bands = [];
-    for (let index = 0; index < geometry.columns; index += 1) {
-      const band = el("div", { class: "lr-grid-band" });
-      band.style.left = `${geometry.margin + index * (geometry.columnWidth + geometry.gutter)}px`;
-      band.style.width = `${geometry.columnWidth}px`;
-      bands.push(band);
-    }
-    gridLayer = el("div", { class: gridOutline ? "lr-grid lr-outline" : "lr-grid" }, ...bands);
-    fixedLayer.append(gridLayer);
-  }
-
-  function gridAdjust(key, delta) {
-    const bounds = GRID_BOUNDS[key];
-    const current = key === "columns" ? gridColumns : key === "gutter" ? gridGutter : gridMargin;
-    const next = Math.max(bounds[0], Math.min(bounds[1], current + delta * bounds[2]));
-    if (next === current) return;
-    if (key === "columns") gridColumns = next;
-    else if (key === "gutter") gridGutter = next;
-    else gridMargin = next;
-    renderGrid();
-    const value = gridStepper?.querySelector(`[data-grid-value="${key}"]`);
-    if (value !== undefined && value !== null) value.textContent = `${next}`;
-  }
-
-  function closeGridStepper() {
-    if (gridStepper === null) return;
-    try { gridStepper.__lrCleanup?.(); } catch {}
-    gridStepper.remove();
-    gridStepper = null;
-  }
-
-  function openGridStepper() {
-    closeGridStepper();
-    const row = (label, key) => el("div", { class: "lr-grid-row" }, el("span", { class: "lr-grid-row-label" }, t(label)), el("span", { class: "lr-grid-stepper" }, el("button", { class: "lr-grid-step-btn", type: "button", onclick: () => gridAdjust(key, -1) }, "−"), el("span", { class: "lr-grid-step-value", "data-grid-value": key }, `${key === "columns" ? gridColumns : key === "gutter" ? gridGutter : gridMargin}`), el("button", { class: "lr-grid-step-btn", type: "button", onclick: () => gridAdjust(key, 1) }, "+")));
-    const styleButton = (key, label) => el("button", { class: "lr-grid-style-btn", type: "button", "data-grid-style": key, "data-on": gridOutline === (key === "outline") ? "" : null, onclick: () => { gridOutline = key === "outline"; renderGrid(); gridStepper?.querySelectorAll(".lr-grid-style-btn").forEach((b) => b.toggleAttribute("data-on", b.dataset.gridStyle === key)); } }, t(label));
-    gridStepper = el("div", { class: "lr-grid-step" },
-      row("gridColumns", "columns"),
-      row("gridGutter", "gutter"),
-      row("gridMargin", "margin"),
-      el("div", { class: "lr-grid-row" }, el("span", { class: "lr-grid-row-label" }, " "), el("span", { class: "lr-grid-style" }, styleButton("fill", "gridFill"), styleButton("outline", "gridOutline"))));
-    fixedLayer.append(gridStepper);
-    const place = () => {
-      if (gridStepper === null || !gridStepper.isConnected) return;
-      const r = gridBtn.getBoundingClientRect();
-      gridStepper.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 224))}px`;
-      gridStepper.style.top = `${Math.max(8, r.top - gridStepper.offsetHeight - 6)}px`;
-    };
-    place();
-    requestAnimationFrame(place);
-    const dismiss = (event) => {
-      if (gridStepper === null) return;
-      const path = event.composedPath?.() ?? [];
-      if (path.includes(gridStepper) || path.includes(gridBtn)) return;
-      closeGridStepper();
-    };
-    document.addEventListener("pointerdown", dismiss, true);
-    gridStepper.__lrCleanup = () => {
-      document.removeEventListener("pointerdown", dismiss, true);
-    };
-  }
-
-  function setGrid(on) {
-    if (on === gridOn) return;
-    gridOn = on;
-    updateToolbar();
-    if (on) {
-      renderGrid();
-      gridResize = () => renderGrid();
-      window.addEventListener("resize", gridResize);
-    } else {
-      gridLayer?.remove();
-      gridLayer = null;
-      closeGridStepper();
-      if (gridResize !== null) {
-        window.removeEventListener("resize", gridResize);
-        gridResize = null;
-      }
-    }
   }
 
   function rulerOn() {
@@ -3012,7 +2879,9 @@
   function syncMeasuredChip() {
     if (composerNode === null) return;
     composerNode.querySelector(".composer-measure")?.remove();
-    if (draft !== null && draft.measuredTo !== null && draft.measuredTo !== undefined) composerNode.append(buildMeasuredChip());
+    if (draft !== null && draft.measuredTo !== null && draft.measuredTo !== undefined) {
+      composerNode.insertBefore(buildMeasuredChip(), composerNode.querySelector(".prompt-input"));
+    }
   }
   function renderGuides(target) {
     if (guideRaf !== 0) return;
@@ -3053,6 +2922,11 @@
     if (event.key !== "Alt") return false;
     if (rulerOn()) event.preventDefault();
     if (!measuring) measuring = true;
+    if (rulerOn()) {
+      // Tencil redraws through its signals; here the highlight flips explicitly.
+      if (draft === null && rulerAnchor === null && hovered !== null) showHighlight(hovered);
+      else if (draft === null && rulerAnchor !== null) clearHighlight();
+    }
     return true;
   }
   function rulerAltKeyup(event) {
@@ -3060,6 +2934,8 @@
     if (rulerOn()) event.preventDefault();
     measuring = false;
     clearGuides();
+    if (rulerOn() && rulerAnchor === null && draft === null && hovered !== null && (mode === "picking" || mode === "adjust")) showHighlight(hovered);
+    else if (rulerOn() && mode === null && rulerAnchor === null && draft === null) clearHighlight();
     return true;
   }
 
@@ -3486,10 +3362,6 @@
   );
 
   function handleEscape(event) {
-    if (gridStepper !== null) {
-      closeGridStepper();
-      return true;
-    }
     clearGuides();
     if (focusState.current !== null) {
       exitFocusMode();
@@ -4494,6 +4366,7 @@
     pastedShot = null;
     rulerAnchor = null;
     rulerMeasuredFrom = null;
+    setHint(null);
     const rect = target.getBoundingClientRect();
     draft = {
       anchorEl: target,

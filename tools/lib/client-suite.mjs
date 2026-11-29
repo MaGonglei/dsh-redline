@@ -2265,145 +2265,6 @@ return pinPanelNode;
       panelSource === undefined ? "renderPinPanel missing" : "canvas:drawing guard missing");
   }
 
-  harness.section("client: overlay layout grid");
-  {
-    const geometrySource = extractFunction(overlay, "gridGeometry");
-    const boundsSource = extractObjectLiteral(overlay, "const GRID_BOUNDS = {");
-    const stepperSource = extractFunction(overlay, "openGridStepper");
-    harness.check("overlay: the grid settings dismiss resolves shadow-retargeted events through composedPath",
-      stepperSource !== undefined && stepperSource.includes("composedPath?.()") &&
-      !stepperSource.includes("contains(event.target)"),
-      stepperSource === undefined ? "openGridStepper missing" : "dismiss still keys on event.target");
-    harness.check("overlay: the grid settings panel exposes columns, gutter, margin and fill/outline",
-      stepperSource !== undefined && boundsSource !== undefined &&
-      stepperSource.includes("row(\"gridColumns\", \"columns\")") && stepperSource.includes("row(\"gridGutter\", \"gutter\")") &&
-      stepperSource.includes("row(\"gridMargin\", \"margin\")") && stepperSource.includes("styleButton(\"fill\", \"gridFill\")") &&
-      stepperSource.includes("styleButton(\"outline\", \"gridOutline\")") &&
-      JSON.stringify(boundsSource ? evaluateObjectLiteral(boundsSource, "GRID_BOUNDS") : null) === JSON.stringify({ columns: [1, 24, 1], gutter: [0, 64, 4], margin: [0, 160, 8] }),
-      stepperSource === undefined ? "openGridStepper missing" : "settings rows or bounds drifted");
-    const geometry = geometrySource === undefined ? undefined : evaluateExpression(geometrySource, "gridGeometry");
-    harness.check("overlay: gridGeometry computes the column math exactly from gutter and margin",
-      geometry !== undefined &&
-      geometry(12, 1440, 24, 32).margin === 32 && geometry(12, 1440, 24, 32).gutter === 24 && geometry(12, 1440, 24, 32).columns === 12 &&
-      geometry(12, 1440, 24, 32).columnWidth === (1440 - 64 - 11 * 24) / 12 &&
-      geometry(1, 1440, 24, 32).columnWidth === 1376 && geometry(24, 1440, 24, 32).columnWidth === (1440 - 64 - 23 * 24) / 24 &&
-      geometry(1, 1440, 0, 0).columnWidth === 1440,
-      JSON.stringify({ c12: geometry?.(12, 1440, 24, 32).columnWidth, c1: geometry?.(1, 1440, 24, 32).columnWidth, c24: geometry?.(24, 1440, 24, 32).columnWidth, full: geometry?.(1, 1440, 0, 0).columnWidth }));
-  }
-  {
-    const languageSource = extractFunction(overlay, "applyOverlayLanguage");
-    const updateSource = extractFunction(overlay, "updateToolbar");
-    const gridBtnAt = overlay.indexOf("const gridBtn = el(\"button\", { class: \"tool\", title: t(\"layoutGrid\")");
-    const viewportAt = overlay.indexOf("const viewportBtn = el(\"button\"");
-    const eyeAt = overlay.indexOf("const eyeBtn = el(\"button\"");
-    harness.check("overlay: the layout grid button sits between viewport and eye and tracks gridOn",
-      gridBtnAt > viewportAt && eyeAt > gridBtnAt && overlay.includes("viewportBtn, gridBtn, eyeBtn") &&
-      updateSource !== undefined && updateSource.includes("gridBtn.classList.toggle(\"tool-active\", gridOn)") &&
-      languageSource !== undefined && languageSource.includes("gridBtn.title = t(\"layoutGrid\")"),
-      JSON.stringify({ gridBtnAt, viewportAt, eyeAt, ordered: gridBtnAt > viewportAt && eyeAt > gridBtnAt, activeToggled: updateSource?.includes("gridOn"), retitled: languageSource?.includes("layoutGrid") }));
-  }
-  {
-    const renderSource = extractFunction(overlay, "renderGrid");
-    const geometrySource = extractFunction(overlay, "gridGeometry");
-    const ready = renderSource !== undefined && geometrySource !== undefined;
-    const appended = [];
-    const fixedLayer = { append: (node) => appended.push(node) };
-    const el = (tag, attrs = {}, ...children) => {
-      const node = { tag, props: attrs, children: [], style: {} };
-      for (const kid of children) { if (kid !== null && kid !== undefined) node.children.push(kid); }
-      node.append = (...kids) => { for (const kid of kids) { if (kid !== null && kid !== undefined) node.children.push(kid); } return node; };
-      return node;
-    };
-    const run = ready ? evaluateExpression(`(el, fixedLayer, window) => {
-${geometrySource}
-${renderSource}
-let gridOn = true;
-let gridLayer = null;
-let gridColumns = 4;
-let gridGutter = 24;
-let gridMargin = 32;
-let gridOutline = false;
-return renderGrid;
-}`, "renderGrid") : undefined;
-    const render = run === undefined ? undefined : run(el, fixedLayer, { innerWidth: 1000 });
-    render?.();
-    const layer = appended[0];
-    const bands = layer?.children ?? [];
-    const columnWidth = (1000 - 64 - 3 * 24) / 4;
-    harness.check("overlay: renderGrid builds the exact column bands with computed geometry",
-      render !== undefined && appended.length === 1 && layer.props.class === "lr-grid" && bands.length === 4 &&
-      bands[0].style.left === "32px" && bands[0].style.width === `${columnWidth}px` &&
-      bands[1].style.left === `${32 + columnWidth + 24}px` && bands[3].style.left === `${32 + 3 * (columnWidth + 24)}px` &&
-      bands.every((band) => band.props.class === "lr-grid-band") &&
-      /\.lr-grid \{[^}]*pointer-events: none/.test(overlay),
-      JSON.stringify({ bands: bands.length, first: bands[0]?.style, secondLeft: bands[1]?.style.left, lastLeft: bands[3]?.style.left }));
-  }
-  {
-    const adjustSource = extractFunction(overlay, "gridAdjust");
-    const boundsSource = extractArrowConst(overlay, "GRID_BOUNDS");
-    const run = adjustSource === undefined || boundsSource === undefined ? undefined : evaluateExpression(`(renderGrid) => {
-let gridColumns = 12;
-let gridGutter = 24;
-let gridMargin = 32;
-let gridStepper = null;
-const GRID_BOUNDS = { columns: [1, 24, 1], gutter: [0, 64, 4], margin: [0, 160, 8] };
-${adjustSource}
-return { adjust: gridAdjust, state: () => ({ gridColumns, gridGutter, gridMargin }), set: (key, value) => { if (key === "columns") gridColumns = value; else if (key === "gutter") gridGutter = value; else gridMargin = value; } };
-}`, "gridAdjust");
-    let renders = 0;
-    const sandbox = run === undefined ? undefined : run(() => { renders += 1; });
-    sandbox?.set("columns", 1);
-    sandbox?.adjust("columns", -1);
-    const colMin = sandbox?.state().gridColumns;
-    sandbox?.adjust("columns", 1);
-    const colUp = sandbox?.state().gridColumns;
-    sandbox?.set("columns", 24);
-    sandbox?.adjust("columns", 1);
-    const colMax = sandbox?.state().gridColumns;
-    sandbox?.adjust("gutter", -100);
-    const gutterMin = sandbox?.state().gridGutter;
-    sandbox?.adjust("gutter", 3);
-    const gutterStep = sandbox?.state().gridGutter;
-    sandbox?.adjust("margin", 100);
-    const marginMax = sandbox?.state().gridMargin;
-    sandbox?.adjust("margin", 2);
-    const marginStep = sandbox?.state().gridMargin;
-    harness.check("overlay: gridAdjust clamps columns, gutter and margin through GRID_BOUNDS",
-      sandbox !== undefined && colMin === 1 && colUp === 2 && colMax === 24 && gutterMin === 0 &&
-      gutterStep === 12 && marginMax === 160 && marginStep === 160 && renders === 4,
-      JSON.stringify({ colMin, colUp, colMax, gutterMin, gutterStep, marginMax, marginStep, renders }));
-  }
-  {
-    const setGridSource = extractFunction(overlay, "setGrid");
-    const run = setGridSource === undefined ? undefined : evaluateExpression(`(updateToolbar, renderGrid, closeGridStepper, window) => {
-let gridOn = false;
-let gridLayer = null;
-let gridStepper = null;
-let gridResize = null;
-${setGridSource}
-return { setGrid, state: () => ({ gridOn, gridLayer, gridResize }), setLayer: (value) => { gridLayer = value; } };
-}`, "setGrid");
-    const added = [];
-    const removed = [];
-    const fakeWindow = { addEventListener: (type, handler) => added.push({ type, handler }), removeEventListener: (type, handler) => removed.push({ type, handler }) };
-    let renders = 0;
-    let stepperCloses = 0;
-    const layerStub = { removed: 0, remove() { this.removed += 1; } };
-    const sandbox = run === undefined ? undefined : run(() => {}, () => { renders += 1; }, () => { stepperCloses += 1; }, fakeWindow);
-    sandbox?.setGrid(true);
-    sandbox?.setGrid(true);
-    const afterEnable = { on: sandbox?.state().gridOn, added: added.length, type: added[0]?.type, renders };
-    sandbox?.setLayer(layerStub);
-    sandbox?.setGrid(false);
-    const afterDisable = { on: sandbox?.state().gridOn, removed: removed.length, layerRemoved: layerStub.removed, stepperCloses, sameHandler: removed[0]?.handler === added[0]?.handler, resizeCleared: sandbox?.state().gridResize === null, layerCleared: sandbox?.state().gridLayer === null };
-    sandbox?.setGrid(true);
-    harness.check("overlay: setGrid wires the resize listener on enable and removes layer, stepper and listener on disable",
-      sandbox !== undefined && afterEnable.on === true && afterEnable.added === 1 && afterEnable.type === "resize" && afterEnable.renders === 1 &&
-      afterDisable.on === false && afterDisable.removed === 1 && afterDisable.layerRemoved === 1 && afterDisable.stepperCloses === 1 &&
-      afterDisable.sameHandler === true && afterDisable.resizeCleared === true && afterDisable.layerCleared === true &&
-      added.length === 2,
-      JSON.stringify({ afterEnable, afterDisable, reAdded: added.length, ready: sandbox !== undefined }));
-  }
 
   harness.section("client: overlay ruler");
   {
@@ -2483,16 +2344,35 @@ return {
   {
     const keydownSource = extractFunction(overlay, "rulerAltKeydown");
     const keyupSource = extractFunction(overlay, "rulerAltKeyup");
-    const run = keydownSource === undefined || keyupSource === undefined ? undefined : evaluateExpression(`(rulerOn, clearGuides) => {
+    const run = keydownSource === undefined || keyupSource === undefined ? undefined : evaluateExpression(`(rulerOn, clearGuides, showHighlight, clearHighlight) => {
 let measuring = false;
+let rulerAnchor = null;
+let rulerToggle = true;
+let mode = null;
+let draft = null;
+let hovered = null;
 ${keydownSource}
 ${keyupSource}
-return { keydown: rulerAltKeydown, keyup: rulerAltKeyup, state: () => measuring };
+return {
+  keydown: rulerAltKeydown,
+  keyup: rulerAltKeyup,
+  state: () => measuring,
+  set: (patch) => {
+    if ("rulerAnchor" in patch) rulerAnchor = patch.rulerAnchor;
+    if ("mode" in patch) mode = patch.mode;
+    if ("draft" in patch) draft = patch.draft;
+    if ("hovered" in patch) hovered = patch.hovered;
+    if ("rulerToggle" in patch) rulerToggle = patch.rulerToggle;
+  }
+};
 }`, "rulerAltKeydown");
     const mk = (props) => ({ prevented: false, preventDefault() { this.prevented = true; }, ...props });
     let clears = 0;
-    const sandbox = run === undefined ? undefined : run(() => true, () => { clears += 1; });
-    const offSandbox = run === undefined ? undefined : run(() => false, () => { clears += 1; });
+    const shown = [];
+    const cleared = [];
+    const sandbox = run === undefined ? undefined : run(() => true, () => { clears += 1; }, (el) => shown.push(el), () => cleared.push(1));
+    const offSandbox = run === undefined ? undefined : run(() => false, () => { clears += 1; }, (el) => shown.push(el), () => cleared.push(1));
+    const target = { tag: "hovered" };
     const onDown = mk({ key: "Alt" });
     const downOn = sandbox?.keydown(onDown);
     const afterDown = sandbox?.state();
@@ -2508,6 +2388,22 @@ return { keydown: rulerAltKeydown, keyup: rulerAltKeyup, state: () => measuring 
       offDown.prevented === false && offState === true &&
       up === true && sandbox.state() === false && clears === 1,
       JSON.stringify({ downOn, downPlain, up, clears }));
+    sandbox?.set({ hovered: target, mode: "picking" });
+    const shownBaseline = shown.length;
+    const clearedBaseline = cleared.length;
+    sandbox?.keydown(mk({ key: "Alt" }));
+    const rulingShown = shown.length === shownBaseline + 1 && shown[shown.length - 1] === target;
+    sandbox?.set({ rulerAnchor: { element: target } });
+    sandbox?.keydown(mk({ key: "Alt" }));
+    const anchoredCleared = cleared.length === clearedBaseline + 1;
+    sandbox?.keyup(mk({ key: "Alt" }));
+    const anchorUpQuiet = cleared.length === clearedBaseline + 1;
+    sandbox?.set({ rulerAnchor: null, mode: null });
+    sandbox?.keyup(mk({ key: "Alt" }));
+    const idleUpCleared = cleared.length === clearedBaseline + 2;
+    harness.check("overlay: alt press and release refresh the highlight like tencil's signals do",
+      sandbox !== undefined && rulingShown && anchoredCleared && anchorUpQuiet && idleUpCleared,
+      JSON.stringify({ rulingShown, anchoredCleared, anchorUpQuiet, idleUpCleared, shown: shown.length, cleared: cleared.length }));
     const toggleBody = extractFunction(overlay, "toggleRuler") ?? "";
     const switchBody = extractFunction(overlay, "writeSwitchValue") ?? "";
     harness.check("overlay: the ruler toggle persists the session switch and clears the anchor",
@@ -2517,6 +2413,9 @@ return { keydown: rulerAltKeydown, keyup: rulerAltKeyup, state: () => measuring 
     harness.check("overlay: the toolbar carries the ruler toggle with the struck through off state",
       overlay.includes('rulerBtn.classList.toggle("tool-off", !rulerToggle)') && overlay.includes("ICONS.rulerOff") && overlay.includes('"aria-pressed", String(rulerToggle)'),
       "toolbar ruler wiring missing");
+    harness.check("overlay: the toolbar carries the ruler right after the comment button without the layout grid",
+      overlay.includes("commentBtn, rulerBtn, pendingSpan") && !overlay.includes("gridBtn"),
+      "toolbar order drifted");
   }
   {
     const guidesBody = extractFunction(overlay, "renderGuides") ?? "";
@@ -5190,19 +5089,19 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
       harness.check("overlay: the bubble-close branch precedes the audit and draft branches", bubbleIdx !== -1 && draftIdx !== -1 && bubbleIdx < auditIdx && auditIdx < draftIdx, JSON.stringify({ bubbleIdx, auditIdx, draftIdx }));
     }
     {
-      const dispatch = exitSource === "" || escapeSource === "" ? undefined : evaluateExpression(`(focusState, focusSpotlightNode, focusHintNode, focusRepositionTimer, clearTimeout, drawMode, groupMode, adjustPanel, openPinId, pinPanelNode, auditPanelNode, draft, mode, a11yFixHandler, toggleDraw, setGroupMode, closeAdjustPanel, closeAuditPanel, discardDraft, setMode, gridStepper, closeGridStepper, clearGuides) => {
+      const dispatch = exitSource === "" || escapeSource === "" ? undefined : evaluateExpression(`(focusState, focusSpotlightNode, focusHintNode, focusRepositionTimer, clearTimeout, drawMode, groupMode, adjustPanel, openPinId, pinPanelNode, auditPanelNode, draft, mode, a11yFixHandler, toggleDraw, setGroupMode, closeAdjustPanel, closeAuditPanel, discardDraft, setMode, clearGuides) => {
 ${exitSource}
 ${escapeSource}
 return { handleEscape, state: () => ({ focusState, openPinId, pinPanelNode, a11yFixHandler }) };
 }`, "handleEscape");
       const noops = [() => {}, () => {}, () => {}, () => {}, () => {}, () => {}];
-      const runFocus = dispatch === undefined ? undefined : dispatch({ current: { selector: "#x" } }, null, null, null, () => {}, false, false, null, null, null, null, null, null, { current: null }, ...noops, null, () => {}, () => {});
+      const runFocus = dispatch === undefined ? undefined : dispatch({ current: { selector: "#x" } }, null, null, null, () => {}, false, false, null, null, null, null, null, null, { current: null }, ...noops, () => {});
       const consumed = runFocus === undefined ? undefined : runFocus.handleEscape({ key: "Escape" });
       harness.check("overlay: Escape under focus mode exits focus and is consumed",
         consumed === true && runFocus !== undefined && runFocus.state().focusState.current === null,
         JSON.stringify({ consumed, focus: runFocus?.state().focusState.current }));
       const bubbleNode = fakeNode();
-      const runBubble = dispatch === undefined ? undefined : dispatch({ current: null }, null, null, null, () => {}, false, false, null, "pin-1", bubbleNode, null, null, null, { current: { ensurePin: () => {} } }, ...noops, null, () => {}, () => {});
+      const runBubble = dispatch === undefined ? undefined : dispatch({ current: null }, null, null, null, () => {}, false, false, null, "pin-1", bubbleNode, null, null, null, { current: { ensurePin: () => {} } }, ...noops, () => {});
       const consumedBubble = runBubble === undefined ? undefined : runBubble.handleEscape({ key: "Escape" });
       harness.check("overlay: Escape with the bubble open closes it and is consumed",
         consumedBubble === true && runBubble !== undefined && runBubble.state().openPinId === null && bubbleNode.removed === true && runBubble.state().a11yFixHandler.current === null,

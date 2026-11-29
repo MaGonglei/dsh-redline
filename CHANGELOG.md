@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **The layout grid makes way for the ruler.** The toolbar button, the column bands and the columns/gutter/margin settings panel shipped in v1.6.0 are removed from the overlay and the code; the Tencil ruler (below) takes the toolbar slot right after the comment button, matching Tencil's toolbar.
+
 ### Added
 
 - **The comment field grows with its text and warns when the note runs long.** The draft, group and pin panel composers now auto grow up to 320px before scrolling, and a discrete counter appears past 240 characters with the 300 character recommendation; the hint is translated in the four languages. ([`a2ba924`](https://github.com/klaus-2/dsh-redline/commit/a2ba924))
