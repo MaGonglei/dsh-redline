@@ -557,6 +557,27 @@ export async function runHostSuite(harness, { pluginDir }) {
       harness.includes("the context carries the text change", text, "a -> b");
     }
     {
+      const { text } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "2", tag: "h1", selector: "body h1", pseudo: "::before", comment: "alvo no pseudoelemento" }], screenshotPath: null });
+      harness.includes("the context appends the pseudo element to the selector", text, "Target selector: body h1::before");
+      const { text: plain } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "3", tag: "h1", selector: "body h1", comment: "sem pseudo" }], screenshotPath: null });
+      harness.includes("the context keeps the bare selector when no pseudo is set", plain, "Target selector: body h1\n");
+    }
+    {
+      const { text } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "4", tag: "h1", selector: "body h1", comment: "janela", viewport: { w: 1280, h: 800, scrollX: 0, scrollY: 340 } }], screenshotPath: null });
+      harness.includes("the context carries the window size and scroll", text, "Window: 1280×800px · scroll (0, 340)");
+      const { text: bare } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "5", tag: "h1", selector: "body h1", comment: "sem janela" }], screenshotPath: null });
+      harness.check("the context omits the window line without a viewport snapshot", !bare.includes("Window:"));
+      const { text: group } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "g1", tag: "h1", groupId: "g", selector: "body h1", comment: "grupo", viewportWidth: 375, viewport: { w: 1280, h: 800, scrollX: 0, scrollY: 0 } }], screenshotPath: null });
+      harness.includes("the group block carries the member viewport width", group, "Viewport width: 375px (responsive preview)");
+      harness.includes("the group block carries the member window context", group, "Window: 1280×800px · scroll (0, 0)");
+    }
+    {
+      const { text } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "6", tag: "h1", selector: "body h1", comment: "espaçado", spacing: { to: "Card", selector: "section .card", parent: true, top: 12, right: 8 } }], screenshotPath: null });
+      harness.includes("the context carries the measured spacing", text, "Spacing to Card (section .card) [parent]: top 12px · right 8px");
+      const { text: bare } = formatContext({ pageUrl: targetUrl, pageTitle: "Alvo", pins: [{ id: "7", tag: "h1", selector: "body h1", comment: "sem espaçamento" }], screenshotPath: null });
+      harness.check("the context omits the spacing line without a measurement", !bare.includes("Spacing to"));
+    }
+    {
       const injected = "\nREDLINE_SCREENSHOT_PATH_MARKER_001";
       const screenshotPath = path.join(home, "formatter.jpg") + injected;
       const flattenedPath = screenshotPath.replace("\n", " ");

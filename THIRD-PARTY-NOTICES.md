@@ -9,9 +9,13 @@ The licenses below apply to the files indicated.
 - **Copyright**: 2026 Pixel Perfect Agency
 - **License**: Apache License 2.0
 - **Files**: `tencil-overlay.css` (design tokens, component styles, pin state
-  animations), parts of `overlay.template.js` (component structure)
+  animations, measuring bands and guides styles), parts of `overlay.template.js`
+  (component structure, the ruler: measure math, guides, box model bands and
+  the composer spacing chip from `packages/overlay/src/lib/measure.ts`,
+  `components/measure-guides.tsx`, `components/highlight.tsx`)
 - **Modified**: accent palette recolored to the redline brand, comments
-  removed, inspector styles and additions contributed by this project
+  removed, React/preact signal plumbing rewritten as plain functions,
+  inspector styles and additions contributed by this project
 
 The Apache License 2.0 text is reproduced below as required by the license.
 

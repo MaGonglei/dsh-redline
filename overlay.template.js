@@ -52,6 +52,9 @@
     eyeOff: Icon(16, '<path d="M10.7 5.1A10.8 10.8 0 0 1 12 5c7 0 10 7 10 7a13.2 13.2 0 0 1-1.7 2.7"/>', '<path d="M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/>', '<path d="M9.9 9.9a3 3 0 1 0 4.2 4.2M2 2l20 20"/>'),
     arrowUp: Icon(16, '<path d="m5 12 7-7 7 7M12 19V5"/>'),
     camera: Icon(14, '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>', '<circle cx="12" cy="13" r="3"/>'),
+    dropper: Icon(14, '<path d="m2 22 1-4L13.5 7.5l3 3L6 21l-4 1z"/>', '<path d="m14 6 4 4 2.6-2.6a2.05 2.05 0 0 0-2.9-2.9L15 7.2l-1-1z"/>'),
+    ruler: Icon(16, '<rect x="2" y="7" width="20" height="10" rx="2"/>', '<path d="M6 7v3M10 7v4M14 7v3M18 7v4"/>'),
+    rulerOff: Icon(16, '<rect x="2" y="7" width="20" height="10" rx="2"/>', '<path d="M6 7v3M10 7v4M14 7v3M18 7v4M3 3l18 18"/>'),
     check: Icon(13, '<path d="M20 6 9 17l-5-5"/>'),
     accessibility: Icon(16, '<circle cx="12" cy="4" r="1.6"/>', '<path d="M5 8h14M12 8v5m0 0-3.5 7M12 13l3.5 7"/>'),
     sliders: Icon(16, '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/>', '<path d="M1 14h6M9 8h6M17 16h6"/>'),
@@ -77,6 +80,14 @@
       "composerClose": "Close and cancel the comment",
       "pasteTooLarge": "Image too large (max 4 MB)",
       "pasteRemove": "Remove attached image",
+      "charCountHint": "Recommended up to 300 characters",
+      "undo": "Undo",
+      "pseudoElement": "Element",
+      "cssPastedApplied": "{n} adjustments applied",
+      "cssPastedIgnored": "{n} values ignored",
+      "eyedropper": "Pick a color from the page",
+      "eyedropperPickHint": "Sample the color from the capture (approximate) · Esc cancels",
+      "eyedropperFail": "Could not capture the page to pick a color",
       "templatesLabel": "Templates",
       "templateAlignDesign": "Align with the design",
       "templateReduceSpacing": "Reduce spacing",
@@ -159,13 +170,14 @@
       "groupCreated": "Group created",
       "viewportLabel": "Preview width",
       "viewportReset": "Full width",
-      "layoutGrid": "Toggle layout grid",
-      "gridColumns": "Columns",
-      "gridGutter": "Gutter",
-      "gridMargin": "Margin",
-      "gridFill": "Fill",
-      "gridOutline": "Outline",
-      "distanceMeter": "Hold Alt with a panel open to measure distances",
+      "rulerOnTitle": "Ruler on: hold Alt to measure",
+      "rulerOffTitle": "Ruler off",
+      "rulerAria": "Ruler",
+      "rulerAnchorHint": "Hold Alt and hover to measure · C to comment · Esc to clear",
+      "rulerMeasureSuffix": "Alt to measure",
+      "rulerParent": "Parent",
+      "rulerSpacingTitle": "Don't send the spacing",
+      "rulerSpacingAria": "Remove spacing",
       "inspectorStates": "States",
       "inspectorFilterPlaceholder": "Filter properties",
       "inspectorFilterNoResults": "No properties match this filter",
@@ -333,6 +345,14 @@
       "composerClose": "Fechar e cancelar o comentário",
       "pasteTooLarge": "Imagem grande demais (máx. 4 MB)",
       "pasteRemove": "Remover imagem anexada",
+      "charCountHint": "Recomendado até 300 caracteres",
+      "undo": "Desfazer",
+      "pseudoElement": "Elemento",
+      "cssPastedApplied": "{n} ajustes aplicados",
+      "cssPastedIgnored": "{n} valores ignorados",
+      "eyedropper": "Escolher uma cor da página",
+      "eyedropperPickHint": "Amostre a cor na captura (aproximada) · Esc cancela",
+      "eyedropperFail": "Não foi possível capturar a página para escolher a cor",
       "templatesLabel": "Modelos",
       "templateAlignDesign": "Alinhar com o design",
       "templateReduceSpacing": "Reduzir espaçamento",
@@ -415,13 +435,14 @@
       "groupCreated": "Grupo criado",
       "viewportLabel": "Largura do preview",
       "viewportReset": "Largura total",
-      "layoutGrid": "Alternar grade de layout",
-      "gridColumns": "Colunas",
-      "gridGutter": "Medianiz",
-      "gridMargin": "Margem",
-      "gridFill": "Preenchimento",
-      "gridOutline": "Contorno",
-      "distanceMeter": "Segure Alt com um painel aberto para medir distâncias",
+      "rulerOnTitle": "Régua ligada: segure Alt para medir",
+      "rulerOffTitle": "Régua desligada",
+      "rulerAria": "Régua",
+      "rulerAnchorHint": "Segure Alt e passe o mouse para medir · C comenta · Esc limpa",
+      "rulerMeasureSuffix": "Alt para medir",
+      "rulerParent": "Pai",
+      "rulerSpacingTitle": "Não enviar o espaçamento",
+      "rulerSpacingAria": "Remover espaçamento",
       "inspectorStates": "Estados",
       "inspectorFilterPlaceholder": "Filtrar propriedades",
       "inspectorFilterNoResults": "Nenhuma propriedade corresponde ao filtro",
@@ -589,6 +610,14 @@
       "composerClose": "关闭并取消评论",
       "pasteTooLarge": "图片过大（上限 4 MB）",
       "pasteRemove": "移除附加图片",
+      "charCountHint": "建议不超过 300 个字符",
+      "undo": "撤销",
+      "pseudoElement": "元素",
+      "cssPastedApplied": "已应用 {n} 项调整",
+      "cssPastedIgnored": "忽略 {n} 个值",
+      "eyedropper": "从页面取色",
+      "eyedropperPickHint": "在截图上取样颜色（近似值） · Esc 取消",
+      "eyedropperFail": "无法截取页面来取色",
       "templatesLabel": "模板",
       "templateAlignDesign": "与设计对齐",
       "templateReduceSpacing": "减少间距",
@@ -671,13 +700,14 @@
       "groupCreated": "组已创建",
       "viewportLabel": "预览宽度",
       "viewportReset": "全宽",
-      "layoutGrid": "切换布局网格",
-      "gridColumns": "列数",
-      "gridGutter": "栏间距",
-      "gridMargin": "边距",
-      "gridFill": "填充",
-      "gridOutline": "轮廓",
-      "distanceMeter": "按住 Alt 并打开面板以测量距离",
+      "rulerOnTitle": "标尺已开启：按住 Alt 测量",
+      "rulerOffTitle": "标尺已关闭",
+      "rulerAria": "标尺",
+      "rulerAnchorHint": "按住 Alt 并悬停以测量 · C 评论 · Esc 清除",
+      "rulerMeasureSuffix": "按 Alt 测量",
+      "rulerParent": "父元素",
+      "rulerSpacingTitle": "不发送间距",
+      "rulerSpacingAria": "移除间距",
       "inspectorStates": "状态",
       "inspectorFilterPlaceholder": "筛选属性",
       "inspectorFilterNoResults": "没有匹配的属性",
@@ -845,6 +875,14 @@
       "composerClose": "Закрыть и отменить комментарий",
       "pasteTooLarge": "Изображение слишком большое (макс. 4 МБ)",
       "pasteRemove": "Убрать приложенное изображение",
+      "charCountHint": "Рекомендуется до 300 символов",
+      "undo": "Отменить",
+      "pseudoElement": "Элемент",
+      "cssPastedApplied": "Применено настроек: {n}",
+      "cssPastedIgnored": "Пропущено значений: {n}",
+      "eyedropper": "Взять цвет со страницы",
+      "eyedropperPickHint": "Возьмите цвет со снимка (приблизительно) · Esc отмена",
+      "eyedropperFail": "Не удалось снять страницу для выбора цвета",
       "templatesLabel": "Шаблоны",
       "templateAlignDesign": "Выровнять по дизайну",
       "templateReduceSpacing": "Уменьшить отступы",
@@ -927,13 +965,14 @@
       "groupCreated": "Группа создана",
       "viewportLabel": "Ширина превью",
       "viewportReset": "Во всю ширину",
-      "layoutGrid": "Сетка макета",
-      "gridColumns": "Колонки",
-      "gridGutter": "Промежуток",
-      "gridMargin": "Поля",
-      "gridFill": "Заливка",
-      "gridOutline": "Контур",
-      "distanceMeter": "Удерживайте Alt при открытой панели, чтобы измерить расстояния",
+      "rulerOnTitle": "Линейка включена: удерживайте Alt для измерения",
+      "rulerOffTitle": "Линейка выключена",
+      "rulerAria": "Линейка",
+      "rulerAnchorHint": "Удерживайте Alt и наводите курсор для измерения · C комментирует · Esc очищает",
+      "rulerMeasureSuffix": "Alt для измерения",
+      "rulerParent": "Родитель",
+      "rulerSpacingTitle": "Не отправлять расстояния",
+      "rulerSpacingAria": "Убрать расстояния",
       "inspectorStates": "Состояния",
       "inspectorFilterPlaceholder": "Фильтр свойств",
       "inspectorFilterNoResults": "Ничего не подходит под фильтр",
@@ -1151,6 +1190,7 @@
   let hotkeyAdjust = parseHotkey(SETTINGS.keys?.adjust) ?? parseHotkey("v");
   let hotkeyDraw = parseHotkey(SETTINGS.keys?.draw) ?? parseHotkey("d");
   let hotkeyHidePins = parseHotkey(SETTINGS.keys?.hidePins) ?? parseHotkey("h");
+  let hotkeyRuler = parseHotkey(SETTINGS.keys?.ruler) ?? parseHotkey("r");
   const t = (key) => UI_LOCALES[UI_LANG][key] ?? UI_LOCALES.en[key] ?? key;
   let mode = null;
   let duplicateArmed = null;
@@ -1167,18 +1207,13 @@
   let screenshotOnSend = SETTINGS.screenshot === false ? false : true;
   let html2canvasReady = null;
   let hidden = false;
-  let gridOn = false;
-  let gridLayer = null;
-  let gridStepper = null;
-  let gridColumns = 12;
-  let gridGutter = 24;
-  let gridMargin = 32;
-  let gridOutline = false;
-  let gridResize = null;
-  let meterAlt = false;
-  let meterRef = null;
-  let meterLayer = null;
-  let meterRaf = 0;
+  let rulerToggle = readSwitchValue("lr-ruler");
+  let measuring = false;
+  let rulerAnchor = null;
+  let rulerMeasuredFrom = null;
+  let rulerHovered = null;
+  let guideLayer = null;
+  let guideRaf = 0;
   let lastAgentActivity = 0;
 
   function loadPins() {
@@ -1312,6 +1347,7 @@
       rect: target.rect,
       offsets: target.offsets,
       shot: null,
+      viewport: captureViewport(),
       status: "queued"
     };
   }
@@ -1468,6 +1504,11 @@
     .lr-color { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
     .lr-swatch { position: relative; flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--n-700); overflow: hidden; cursor: pointer; }
     .lr-swatch input { position: absolute; inset: -8px; width: 44px; height: 44px; border: none; padding: 0; cursor: pointer; background: none; }
+    .lr-dropper { all: unset; box-sizing: border-box; flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--n-700); display: grid; place-items: center; color: var(--n-600); cursor: pointer; transition: color 150ms ease, border-color 150ms ease; }
+    .lr-dropper:hover { color: var(--n-900); border-color: var(--n-500); }
+    .lr-color-picker { position: fixed; inset: 0; z-index: 2147483600; background: var(--n-950); cursor: crosshair; }
+    .lr-color-picker img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+    .lr-color-picker-hint { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: var(--surface); color: var(--n-700); font-size: 12px; box-shadow: var(--shadow); pointer-events: none; }
     .lr-seg { display: inline-flex; border: 1px solid var(--n-700); border-radius: 8px; overflow: hidden; }
     .lr-seg button { all: unset; cursor: pointer; padding: 4px 9px; font-size: 11px; color: var(--n-600); border-left: 1px solid var(--line); }
     .lr-seg button:first-child { border-left: none; }
@@ -1563,7 +1604,6 @@
     trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>',
     plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
     chev: '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
-    grid: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></svg>'
   };
 
   let drawMode = false;
@@ -1622,6 +1662,16 @@
     drawUndo.push(cloneItems(drawItems));
     if (drawUndo.length > 60) drawUndo.shift();
     drawRedo = [];
+  }
+  function snapAngle(from, to) {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    const step = Math.PI / 4;
+    const angle = Math.round(Math.atan2(to.y - from.y, to.x - from.x) / step) * step;
+    return {
+      x: Math.round(from.x + Math.cos(angle) * length),
+      y: Math.round(from.y + Math.sin(angle) * length),
+      degrees: Math.round(((angle * 180) / Math.PI + 360) % 360)
+    };
   }
   function undoDraw() {
     if (drawUndo.length === 0) return;
@@ -1860,6 +1910,17 @@
     drawCtx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
     for (const item of drawItems) renderDrawItem(drawCtx, item);
     if (drawLive !== null) renderDrawItem(drawCtx, drawLive.item, drawLive.to);
+    if (drawLive !== null && typeof drawLive.degrees === "number" && drawLive.to !== null) {
+      drawCtx.font = "12px Segoe UI, system-ui, sans-serif";
+      drawCtx.textAlign = "start";
+      drawCtx.textBaseline = "bottom";
+      drawCtx.lineWidth = 3;
+      drawCtx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      drawCtx.fillStyle = "rgba(15, 15, 15, 0.9)";
+      const label = `${drawLive.degrees}°`;
+      drawCtx.strokeText(label, drawLive.to.x + 12, drawLive.to.y - 12);
+      drawCtx.fillText(label, drawLive.to.x + 12, drawLive.to.y - 12);
+    }
     if (drawTyping !== null) {
       drawCtx.font = "13px Segoe UI, system-ui, sans-serif";
       drawCtx.textAlign = "start";
@@ -2119,6 +2180,7 @@
         rect,
         offsets: null,
         shot,
+        viewport: captureViewport(),
         status: "queued",
         at: Date.now()
       });
@@ -2236,7 +2298,14 @@
       if (drawTool === null && drawMode) drawCanvas.style.cursor = hitTestDraw(e.clientX, e.clientY) !== null ? "move" : "default";
       return;
     }
-    const to = { x: e.clientX, y: e.clientY };
+    let to = { x: e.clientX, y: e.clientY };
+    if (e.shiftKey && (drawLive.item.type === "line" || drawLive.item.type === "arrow")) {
+      const snapped = snapAngle({ x: drawLive.item.x, y: drawLive.item.y }, to);
+      to = { x: snapped.x, y: snapped.y };
+      drawLive.degrees = snapped.degrees;
+    } else {
+      drawLive.degrees = null;
+    }
     if (drawLive.item.type === "path") drawLive.item.points.push(to);
     drawLive.to = to;
     redrawDrawings();
@@ -2357,6 +2426,8 @@
   const commentBtn = el("button", { class: "tool", title: t("commentTitle") + " (" + formatHotkey(hotkeyComment) + ")", html: ICONS.comment }, el("span", { class: "tool-label" }, t("commentTool")), el("kbd", {}, formatHotkey(hotkeyComment)));
   const pendingSpan = el("span", { class: "tool-label", style: "display:none", title: t("pendingTitle") }, t("pendingCount").replace("{n}", 0));
   const adjustBtn = el("button", { class: "tool", title: t("adjustTitle") + " (" + formatHotkey(hotkeyAdjust) + ")", html: ICONS.sliders }, el("span", { class: "tool-label" }, t("adjustTool")), el("kbd", {}, formatHotkey(hotkeyAdjust)));
+  const rulerBtn = el("button", { class: "tool", type: "button", html: ICONS.ruler, "aria-label": t("rulerAria") });
+  rulerBtn.addEventListener("click", () => toggleRuler());
   const groupBtn = el("button", { class: "tool", title: t("groupBtn"), html: ICONS.group }, el("span", { class: "tool-label" }, t("groupBtn")));
   const viewportBtn = el("button", { class: "tool lr-viewport-btn", title: t("viewportLabel"), "aria-label": t("viewportLabel"), "aria-haspopup": "menu" }, el("span", { class: "tool-label lr-viewport-label" }, "100%"));
   viewportBtn.addEventListener("click", () => {
@@ -2575,12 +2646,6 @@
       if (!tourShown && tourNode === null) startTour();
     }, 1200);
   }
-  const gridBtn = el("button", { class: "tool", title: t("layoutGrid"), "aria-label": t("layoutGrid"), html: ICONS_CANVAS.grid });
-  gridBtn.addEventListener("click", () => {
-    if (gridStepper !== null) setGrid(false);
-    else if (gridOn) openGridStepper();
-    else setGrid(true);
-  });
   const eyeBtn = el("button", { class: "tool", title: "Mostrar/ocultar pins", html: ICONS.eye });
   const auditBtn = el("button", { class: "tool", title: t("a11yAuditPage"), "aria-label": t("a11yAuditPage"), html: ICONS.accessibility });
   auditBtn.addEventListener("click", () => {
@@ -2589,7 +2654,7 @@
   });
     drawBtn = el("button", { class: "tool", title: t("drawTitle") + " (" + formatHotkey(hotkeyDraw) + ")", html: ICONS_CANVAS.brush }, el("span", { class: "tool-label" }, t("drawTool")), el("kbd", {}, formatHotkey(hotkeyDraw)));
     drawBtn.addEventListener("click", () => toggleDraw());
-    toolbar.append(statusDot, divider, commentBtn, pendingSpan, adjustBtn, drawBtn, groupBtn, viewportBtn, gridBtn, eyeBtn, auditBtn);
+    toolbar.append(statusDot, divider, commentBtn, rulerBtn, pendingSpan, adjustBtn, drawBtn, groupBtn, viewportBtn, eyeBtn, auditBtn);
   wrap.append(hint, toolbar);
   rootDiv.append(wrap);
 
@@ -2617,8 +2682,6 @@
     groupBtn.querySelector(".tool-label").textContent = t("groupBtn");
     viewportBtn.title = t("viewportLabel");
     viewportBtn.setAttribute("aria-label", t("viewportLabel"));
-    gridBtn.title = t("layoutGrid");
-    gridBtn.setAttribute("aria-label", t("layoutGrid"));
     auditBtn.title = t("a11yAuditPage");
     auditBtn.setAttribute("aria-label", t("a11yAuditPage"));
     if (auditPanelNode !== null) {
@@ -2706,194 +2769,173 @@
     commentBtn.classList.toggle("tool-active", mode === "picking");
     adjustBtn.classList.toggle("tool-active", mode === "adjust");
     groupBtn.classList.toggle("tool-active", groupMode);
-    gridBtn.classList.toggle("tool-active", gridOn);
     pendingSpan.textContent = pending > 0 ? t("pendingCount").replace("{n}", pending) : "";
     pendingSpan.style.display = pending > 0 ? "" : "none";
     eyeBtn.innerHTML = hidden ? ICONS.eyeOff : ICONS.eye;
+    rulerBtn.classList.toggle("tool-off", !rulerToggle);
+    rulerBtn.setAttribute("aria-pressed", String(rulerToggle));
+    rulerBtn.innerHTML = rulerToggle ? ICONS.ruler : ICONS.rulerOff;
+    rulerBtn.title = `${rulerToggle ? t("rulerOnTitle") : t("rulerOffTitle")} (${formatHotkey(hotkeyRuler)})`;
     absLayer.style.display = hidden ? "none" : "";
   }
 
-  const GRID_BOUNDS = { columns: [1, 24, 1], gutter: [0, 64, 4], margin: [0, 160, 8] };
-
-  function gridGeometry(columns, innerWidth, gutter, margin) {
-    const columnWidth = Math.max(0, (innerWidth - margin * 2 - (columns - 1) * gutter) / columns);
-    return { margin, gutter, columnWidth, columns };
+  function rulerOn() {
+    return rulerToggle && !hidden;
   }
-
-  function renderGrid() {
-    if (!gridOn) return;
-    gridLayer?.remove();
-    const geometry = gridGeometry(gridColumns, window.innerWidth, gridGutter, gridMargin);
-    const bands = [];
-    for (let index = 0; index < geometry.columns; index += 1) {
-      const band = el("div", { class: "lr-grid-band" });
-      band.style.left = `${geometry.margin + index * (geometry.columnWidth + geometry.gutter)}px`;
-      band.style.width = `${geometry.columnWidth}px`;
-      bands.push(band);
+  function readSwitchValue(key) {
+    try {
+      return sessionStorage.getItem(key) === "on";
+    } catch {
+      return false;
     }
-    gridLayer = el("div", { class: gridOutline ? "lr-grid lr-outline" : "lr-grid" }, ...bands);
-    fixedLayer.append(gridLayer);
   }
-
-  function gridAdjust(key, delta) {
-    const bounds = GRID_BOUNDS[key];
-    const current = key === "columns" ? gridColumns : key === "gutter" ? gridGutter : gridMargin;
-    const next = Math.max(bounds[0], Math.min(bounds[1], current + delta * bounds[2]));
-    if (next === current) return;
-    if (key === "columns") gridColumns = next;
-    else if (key === "gutter") gridGutter = next;
-    else gridMargin = next;
-    renderGrid();
-    const value = gridStepper?.querySelector(`[data-grid-value="${key}"]`);
-    if (value !== undefined && value !== null) value.textContent = `${next}`;
+  function writeSwitchValue(key, on) {
+    try {
+      sessionStorage.setItem(key, on ? "on" : "off");
+    } catch {
+      // Storage can be blocked; the choice just won't persist.
+    }
   }
-
-  function closeGridStepper() {
-    if (gridStepper === null) return;
-    try { gridStepper.__lrCleanup?.(); } catch {}
-    gridStepper.remove();
-    gridStepper = null;
-  }
-
-  function openGridStepper() {
-    closeGridStepper();
-    const row = (label, key) => el("div", { class: "lr-grid-row" }, el("span", { class: "lr-grid-row-label" }, t(label)), el("span", { class: "lr-grid-stepper" }, el("button", { class: "lr-grid-step-btn", type: "button", onclick: () => gridAdjust(key, -1) }, "−"), el("span", { class: "lr-grid-step-value", "data-grid-value": key }, `${key === "columns" ? gridColumns : key === "gutter" ? gridGutter : gridMargin}`), el("button", { class: "lr-grid-step-btn", type: "button", onclick: () => gridAdjust(key, 1) }, "+")));
-    const styleButton = (key, label) => el("button", { class: "lr-grid-style-btn", type: "button", "data-grid-style": key, "data-on": gridOutline === (key === "outline") ? "" : null, onclick: () => { gridOutline = key === "outline"; renderGrid(); gridStepper?.querySelectorAll(".lr-grid-style-btn").forEach((b) => b.toggleAttribute("data-on", b.dataset.gridStyle === key)); } }, t(label));
-    gridStepper = el("div", { class: "lr-grid-step" },
-      row("gridColumns", "columns"),
-      row("gridGutter", "gutter"),
-      row("gridMargin", "margin"),
-      el("div", { class: "lr-grid-row" }, el("span", { class: "lr-grid-row-label" }, " "), el("span", { class: "lr-grid-style" }, styleButton("fill", "gridFill"), styleButton("outline", "gridOutline"))));
-    fixedLayer.append(gridStepper);
-    const place = () => {
-      if (gridStepper === null || !gridStepper.isConnected) return;
-      const r = gridBtn.getBoundingClientRect();
-      gridStepper.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 224))}px`;
-      gridStepper.style.top = `${Math.max(8, r.top - gridStepper.offsetHeight - 6)}px`;
-    };
-    place();
-    requestAnimationFrame(place);
-    const dismiss = (event) => {
-      if (gridStepper === null) return;
-      const path = event.composedPath?.() ?? [];
-      if (path.includes(gridStepper) || path.includes(gridBtn)) return;
-      closeGridStepper();
-    };
-    document.addEventListener("pointerdown", dismiss, true);
-    gridStepper.__lrCleanup = () => {
-      document.removeEventListener("pointerdown", dismiss, true);
-    };
-  }
-
-  function setGrid(on) {
-    if (on === gridOn) return;
-    gridOn = on;
+  function toggleRuler() {
+    rulerToggle = !rulerToggle;
+    rulerAnchor = null;
+    rulerMeasuredFrom = null;
+    writeSwitchValue("lr-ruler", rulerToggle);
+    clearGuides();
+    if (mode === null && draft === null) setHint(null);
     updateToolbar();
-    if (on) {
-      renderGrid();
-      gridResize = () => renderGrid();
-      window.addEventListener("resize", gridResize);
-    } else {
-      gridLayer?.remove();
-      gridLayer = null;
-      closeGridStepper();
-      if (gridResize !== null) {
-        window.removeEventListener("resize", gridResize);
-        gridResize = null;
-      }
-    }
   }
-
-  function meterReference() {
-    if (adjustPanel !== null && adjustTarget !== null) return adjustTarget;
-    if (openPinId !== null) {
-      const pin = pins.find((candidate) => candidate.id === openPinId);
-      if (pin !== undefined) return locate(pin.selector);
+  function clearGuides() {
+    if (guideRaf !== 0) {
+      cancelAnimationFrame(guideRaf);
+      guideRaf = 0;
+    }
+    guideLayer?.remove();
+    guideLayer = null;
+  }
+  function measurePair() {
+    if (draft !== null) {
+      if (measuring && rulerHovered !== null && rulerHovered !== draft.anchorEl) return [draft.anchorEl, rulerHovered];
+      if (draft.measuredTo !== null && draft.measuredTo !== undefined) return [draft.anchorEl, draft.measuredTo.element];
+      return null;
+    }
+    if (rulerAnchor !== null) {
+      if (measuring && rulerHovered !== null && rulerHovered !== rulerAnchor.element) return [rulerAnchor.element, rulerHovered];
+      return null;
+    }
+    if (mode === "picking" && measuring && rulerHovered !== null) {
+      const parent = rulerHovered.parentElement;
+      if (parent === null || parent === document.documentElement) return null;
+      return [rulerHovered, parent];
     }
     return null;
   }
-
-  function meterGaps(aRect, bRect) {
-    let horizontal = null;
-    if (bRect.left >= aRect.right) horizontal = bRect.left - aRect.right;
-    else if (aRect.left >= bRect.right) horizontal = aRect.left - bRect.right;
-    let vertical = null;
-    if (bRect.top >= aRect.bottom) vertical = bRect.top - aRect.bottom;
-    else if (aRect.top >= bRect.bottom) vertical = aRect.top - bRect.bottom;
-    return { horizontal, vertical };
+  function boxStyleOfRect(box) {
+    return { transform: `translate(${box.left}px, ${box.top}px)`, width: `${box.right - box.left}px`, height: `${box.bottom - box.top}px` };
   }
-
-  function clearMeter() {
-    if (meterRaf !== 0) {
-      cancelAnimationFrame(meterRaf);
-      meterRaf = 0;
-    }
-    meterLayer?.remove();
-    meterLayer = null;
+  function centerAt(box) {
+    return `translate(${(box.left + box.right) / 2}px, ${(box.top + box.bottom) / 2}px) translate(-50%, -50%)`;
   }
-
-  function renderMeter(target) {
-    if (!meterAlt || meterRef === null || target === null || target === meterRef) {
-      clearMeter();
-      return;
+  function guideBox(guide) {
+    return {
+      left: Math.min(guide.from.x, guide.to.x),
+      right: Math.max(guide.from.x, guide.to.x),
+      top: Math.min(guide.from.y, guide.to.y),
+      bottom: Math.max(guide.from.y, guide.to.y)
+    };
+  }
+  function guideLineStyle(line) {
+    const box = guideBox(line);
+    const vertical = box.left === box.right;
+    return {
+      transform: `translate(${vertical ? box.left - 0.5 : box.left}px, ${vertical ? box.top : box.top - 0.5}px)`,
+      width: `${vertical ? 1 : box.right - box.left}px`,
+      height: `${vertical ? box.bottom - box.top : 1}px`
+    };
+  }
+  const SIDE_WORDS = { top: "above", right: "right", bottom: "below", left: "left" };
+  function spacingForDraft() {
+    const measured = draft?.measuredTo;
+    if (measured === null || measured === undefined || !rulerOn()) return null;
+    if (draft.anchorEl.isConnected === false || measured.element.isConnected === false) return null;
+    const guides = measureBetween(boxOfRect(draft.anchorEl.getBoundingClientRect()), boxOfRect(measured.element.getBoundingClientRect()));
+    return toSpacing(guides, { to: measured.label, selector: cssPath(measured.element), ...(measured.parent === true ? { parent: true } : {}) });
+  }
+  function buildMeasuredChip() {
+    const measured = draft.measuredTo;
+    const spacing = spacingForDraft();
+    const values = spacing === null ? [] : ["top", "right", "bottom", "left"].filter((side) => spacing[side] !== undefined).map((side) => `${spacing[side]} ${SIDE_WORDS[side]}`);
+    const chip = el("div", { class: "composer-measure" });
+    chip.append(el("span", { class: "composer-measure-label" }, `↔ ${measured.parent === true ? `${t("rulerParent")} ` : ""}`, el("span", { class: "composer-measure-target" }, measured.label), values.length > 0 ? ` · ${values.join(", ")}` : ""));
+    const remove = el("button", { class: "lr-close", type: "button", title: t("rulerSpacingTitle"), "aria-label": t("rulerSpacingAria") }, "✕");
+    remove.addEventListener("click", () => {
+      draft.measuredTo = null;
+      syncMeasuredChip();
+      renderGuides(draft.anchorEl);
+    });
+    chip.append(remove);
+    return chip;
+  }
+  function syncMeasuredChip() {
+    if (composerNode === null) return;
+    composerNode.querySelector(".composer-measure")?.remove();
+    if (draft !== null && draft.measuredTo !== null && draft.measuredTo !== undefined) {
+      composerNode.insertBefore(buildMeasuredChip(), composerNode.querySelector(".prompt-input"));
     }
-    if (meterRaf !== 0) return;
-    meterRaf = requestAnimationFrame(() => {
-      meterRaf = 0;
-      if (!meterAlt || meterRef === null || target === null || target === meterRef) {
-        clearMeter();
+  }
+  function renderGuides(target) {
+    if (guideRaf !== 0) return;
+    guideRaf = requestAnimationFrame(() => {
+      guideRaf = 0;
+      rulerHovered = target;
+      if (!measuring || !rulerOn() || target === null) {
+        clearGuides();
         return;
       }
-      const refRect = meterRef.getBoundingClientRect();
-      const targetRect = target.getBoundingClientRect();
-      const gaps = meterGaps(refRect, targetRect);
-      meterLayer?.remove();
+      const pair = measurePair();
+      if (pair === null || !pair[0].isConnected || !pair[1].isConnected) {
+        clearGuides();
+        return;
+      }
+      const own = boxOfRect(pair[0].getBoundingClientRect());
+      const other = boxOfRect(pair[1].getBoundingClientRect());
       const parts = [];
-      if (gaps.horizontal !== null) {
-        const bRightOfA = targetRect.left >= refRect.right;
-        const x1 = bRightOfA ? refRect.right : targetRect.right;
-        const x2 = bRightOfA ? targetRect.left : refRect.left;
-        const y = (Math.max(refRect.top, targetRect.top) + Math.min(refRect.bottom, targetRect.bottom)) / 2;
-        parts.push(el("div", { class: "lr-meter-line", style: `left:${Math.min(x1, x2)}px;top:${y}px;width:${Math.abs(x2 - x1)}px;height:0` }));
-        parts.push(el("span", { class: "lr-meter-label", style: `left:${(x1 + x2) / 2}px;top:${y}px` }, `${Math.round(gaps.horizontal)}px`));
+      if (draft !== null || rulerAnchor !== null) {
+        parts.push(el("div", { class: "measure-box", style: boxStyleOfRect(own) }));
+        if (rulerAnchor !== null) {
+          const below = own.top < 28;
+          parts.push(el("div", { class: "highlight-label", style: `transform:translate(${Math.max(4, own.left)}px, ${below ? own.bottom + 6 : own.top - 26}px)` }, quickLabel(pair[0]), el("span", { class: "highlight-size" }, `${roundPx(own.right - own.left)}×${roundPx(own.bottom - own.top)}`)));
+        }
       }
-      if (gaps.vertical !== null) {
-        const bBelowA = targetRect.top >= refRect.bottom;
-        const y1 = bBelowA ? refRect.bottom : targetRect.bottom;
-        const y2 = bBelowA ? targetRect.top : refRect.top;
-        const x = (Math.max(refRect.left, targetRect.left) + Math.min(refRect.right, targetRect.right)) / 2;
-        parts.push(el("div", { class: "lr-meter-line lr-meter-line-v", style: `left:${x}px;top:${Math.min(y1, y2)}px;width:0;height:${Math.abs(y2 - y1)}px` }));
-        parts.push(el("span", { class: "lr-meter-label", style: `left:${x}px;top:${(y1 + y2) / 2}px` }, `${Math.round(gaps.vertical)}px`));
+      parts.push(el("div", { class: "measure-target", style: boxStyleOfRect(other) }));
+      for (const guide of measureBetween(own, other)) {
+        if (guide.extension !== undefined) parts.push(el("div", { class: "guide guide-extension", style: guideLineStyle(guide.extension) }));
+        parts.push(el("div", { class: "guide", style: guideLineStyle(guide) }));
+        parts.push(el("span", { class: "guide-value", style: centerAt(guideBox(guide)) }, String(guide.value)));
       }
-      parts.push(el("div", { class: "lr-meter-box", style: `left:${refRect.left}px;top:${refRect.top}px;width:${refRect.width}px;height:${refRect.height}px` }));
-      parts.push(el("div", { class: "lr-meter-box", style: `left:${targetRect.left}px;top:${targetRect.top}px;width:${targetRect.width}px;height:${targetRect.height}px` }));
-      meterLayer = el("div", { class: "lr-meter" }, ...parts);
-      fixedLayer.append(meterLayer);
+      guideLayer?.remove();
+      guideLayer = el("div", { class: "lr-guides" }, ...parts);
+      fixedLayer.append(guideLayer);
     });
   }
-
-  function resetMeter() {
-    meterAlt = false;
-    meterRef = null;
-    clearMeter();
-  }
-
-  function meterAltKeydown(event) {
+  function rulerAltKeydown(event) {
     if (event.key !== "Alt") return false;
-    event.preventDefault();
-    if (!meterAlt) {
-      meterAlt = true;
-      meterRef = meterReference();
-      if (meterRef === null) setHint(t("distanceMeter"));
+    if (rulerOn()) event.preventDefault();
+    if (!measuring) measuring = true;
+    if (rulerOn()) {
+      // Tencil redraws through its signals; here the highlight flips explicitly.
+      if (draft === null && rulerAnchor === null && hovered !== null) showHighlight(hovered);
+      else if (draft === null && rulerAnchor !== null) clearHighlight();
     }
     return true;
   }
-
-  function meterAltKeyup(event) {
+  function rulerAltKeyup(event) {
     if (event.key !== "Alt") return false;
-    event.preventDefault();
-    meterAlt = false;
-    clearMeter();
+    if (rulerOn()) event.preventDefault();
+    measuring = false;
+    clearGuides();
+    if (rulerOn() && rulerAnchor === null && draft === null && hovered !== null && (mode === "picking" || mode === "adjust")) showHighlight(hovered);
+    else if (rulerOn() && mode === null && rulerAnchor === null && draft === null) clearHighlight();
     return true;
   }
 
@@ -2931,8 +2973,158 @@
   }
 
 
+  // Measure math and hover bands ported from Tencil (github.com/tencildev/tencil, Apache-2.0).
+  const SIDES = ["top", "right", "bottom", "left"];
+  function boxOfRect(rect) {
+    return { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom };
+  }
+  function roundPx(value) {
+    return Math.round(value * 10) / 10;
+  }
+  function overlapCenter(start, end, otherStart, otherEnd) {
+    const from = Math.max(start, otherStart);
+    const to = Math.min(end, otherEnd);
+    return from <= to ? (from + to) / 2 : (start + end) / 2;
+  }
+  function guideVertical(side, x, start, end, other) {
+    const guide = { side, value: roundPx(end - start), from: { x, y: start }, to: { x, y: end } };
+    if (x < other.left || x > other.right) {
+      const edgeY = side === "top" ? other.bottom : other.top;
+      const edgeX = x < other.left ? other.left : other.right;
+      guide.extension = { from: { x: edgeX, y: edgeY }, to: { x, y: edgeY } };
+    }
+    return guide;
+  }
+  function guideHorizontal(side, y, start, end, other) {
+    const guide = { side, value: roundPx(end - start), from: { x: start, y }, to: { x: end, y } };
+    if (y < other.top || y > other.bottom) {
+      const edgeX = side === "left" ? other.right : other.left;
+      const edgeY = y < other.top ? other.top : other.bottom;
+      guide.extension = { from: { x: edgeX, y: edgeY }, to: { x: edgeX, y } };
+    }
+    return guide;
+  }
+  function measureBetween(a, b) {
+    const apartX = b.right <= a.left || b.left >= a.right;
+    const apartY = b.bottom <= a.top || b.top >= a.bottom;
+    const x = overlapCenter(a.left, a.right, b.left, b.right);
+    const y = overlapCenter(a.top, a.bottom, b.top, b.bottom);
+    const guides = [];
+    if (apartX || apartY) {
+      if (b.bottom <= a.top) {
+        guides.push(guideVertical("top", x, b.bottom, a.top, b));
+      } else if (b.top >= a.bottom) {
+        guides.push(guideVertical("bottom", x, a.bottom, b.top, b));
+      }
+      if (b.right <= a.left) {
+        guides.push(guideHorizontal("left", y, b.right, a.left, b));
+      } else if (b.left >= a.right) {
+        guides.push(guideHorizontal("right", y, a.right, b.left, b));
+      }
+      return guides;
+    }
+    const edges = [
+      ["top", a.top, b.top],
+      ["right", a.right, b.right],
+      ["bottom", a.bottom, b.bottom],
+      ["left", a.left, b.left]
+    ];
+    for (const [side, own, other] of edges) {
+      const value = roundPx(Math.abs(own - other));
+      if (value === 0) continue;
+      const [start, end] = own < other ? [own, other] : [other, own];
+      guides.push(
+        side === "top" || side === "bottom"
+          ? { side, value, from: { x, y: start }, to: { x, y: end } }
+          : { side, value, from: { x: start, y }, to: { x: end, y } }
+      );
+    }
+    return guides;
+  }
+  function toSpacing(guides, other) {
+    const spacing = { ...other };
+    for (const guide of guides) spacing[guide.side] = guide.value;
+    return spacing;
+  }
+  function boxModelOf(element) {
+    const style = getComputedStyle(element);
+    const sides = (property) => SIDES.map((side) => roundPx(pxValue(style.getPropertyValue(property(side)))));
+    const model = {
+      margin: sides((side) => `margin-${side}`),
+      padding: sides((side) => `padding-${side}`),
+      border: sides((side) => `border-${side}-width`)
+    };
+    if (/flex|grid/.test(style.display)) {
+      const row = roundPx(pxValue(style.rowGap));
+      const column = roundPx(pxValue(style.columnGap));
+      if (row > 0 || column > 0) model.gap = { row, column };
+    }
+    return model;
+  }
+  function pxValue(value) {
+    const number = Number.parseFloat(value);
+    return Number.isFinite(number) ? number : 0;
+  }
+  function gapBoxesFor(element, gap, content) {
+    const children = [...element.children]
+      .slice(0, 100)
+      .map((child) => child.getBoundingClientRect())
+      .filter((rect) => rect.width > 0 || rect.height > 0);
+    const boxes = [];
+    for (let index = 1; index < children.length; index++) {
+      const previous = children[index - 1];
+      const next = children[index];
+      if (gap.column > 0 && next.left >= previous.right - 0.5 && next.top < previous.bottom) {
+        boxes.push({
+          axis: "column",
+          left: previous.right,
+          right: next.left,
+          top: Math.max(previous.top, next.top),
+          bottom: Math.min(previous.bottom, next.bottom)
+        });
+      } else if (gap.row > 0 && next.top >= previous.bottom - 0.5) {
+        boxes.push({
+          axis: "row",
+          left: content.left,
+          right: content.right,
+          top: previous.bottom,
+          bottom: next.top
+        });
+      }
+    }
+    return boxes.filter((box) => box.right - box.left > 0.5 && box.bottom - box.top > 0.5);
+  }
+  const SIDE_LETTER = { top: "t", right: "r", bottom: "b", left: "l" };
+  const SIDE_AXIS = { top: "y", right: "x", bottom: "y", left: "x" };
+  function spacingClassOf(element, property, side, value) {
+    const classes = new Set(element.classList);
+    const candidates =
+      property === "gap"
+        ? [`gap-${side === "row" ? "y" : "x"}`, "gap"]
+        : [
+            `${property[0]}${SIDE_LETTER[side]}`,
+            `${property[0]}${SIDE_AXIS[side]}`,
+            property[0]
+          ];
+    for (const prefix of candidates) {
+      const found = [...classes].find((name) => name.startsWith(`${prefix}-`));
+      if (!found) continue;
+      const size = tailwindSize(found.slice(prefix.length + 1));
+      return size !== undefined && Math.abs(size - value) < 0.5 ? found : undefined;
+    }
+    return undefined;
+  }
+  function tailwindSize(token) {
+    if (token === "px") return 1;
+    const arbitrary = token.match(/^\[(-?[\d.]+)(px|rem)\]$/);
+    if (arbitrary !== null) return Number(arbitrary[1]) * (arbitrary[2] === "rem" ? rootFontSizePx() : 1);
+    if (/^\d+(?:\.\d+)?$/.test(token)) return Number(token) * 0.25 * rootFontSizePx();
+    return undefined;
+  }
+
   let highlightEl = null;
   let highlightLabel = null;
+  let bandsLayer = null;
   let hoverRaf = null;
   let hoverPendingTarget = null;
   function scheduleHighlight(target) {
@@ -2955,9 +3147,74 @@
     hoverPendingTarget = null;
     highlightEl?.remove();
     highlightLabel?.remove();
+    bandsLayer?.remove();
     highlightEl = null;
     highlightLabel = null;
+    bandsLayer = null;
     hovered = null;
+  }
+  function marginBandsFor(element, box, model) {
+    const [top, right, bottom, left] = model.margin.map((value) => Math.max(0, value));
+    const outer = { left: box.left - left, top: box.top - top, right: box.right + right, bottom: box.bottom + bottom };
+    return sideBandsFor(element, "margin", [
+      ["top", top, { ...outer, bottom: box.top }],
+      ["right", right, { left: box.right, right: outer.right, top: box.top, bottom: box.bottom }],
+      ["bottom", bottom, { ...outer, top: box.bottom }],
+      ["left", left, { left: outer.left, right: box.left, top: box.top, bottom: box.bottom }]
+    ]);
+  }
+  function paddingBandsFor(element, box, model) {
+    const [top, right, bottom, left] = model.padding;
+    const inner = { left: box.left + model.border[3], top: box.top + model.border[0], right: box.right - model.border[1], bottom: box.bottom - model.border[2] };
+    const middle = { top: inner.top + top, bottom: inner.bottom - bottom };
+    return sideBandsFor(element, "padding", [
+      ["top", top, { ...inner, bottom: middle.top }],
+      ["right", right, { ...middle, left: inner.right - right, right: inner.right }],
+      ["bottom", bottom, { ...inner, top: middle.bottom }],
+      ["left", left, { ...middle, left: inner.left, right: inner.left + left }]
+    ]);
+  }
+  function sideBandsFor(element, kind, sides) {
+    return sides
+      .filter(([, value, bandBox]) => value > 0 && bandBox.right > bandBox.left && bandBox.bottom > bandBox.top)
+      .map(([side, value, bandBox]) => ({ kind, box: bandBox, value, labelled: true, utility: spacingClassOf(element, kind, side, value) }));
+  }
+  function gapBandsFor(element, box, model) {
+    if (model.gap === undefined) return [];
+    const content = {
+      left: box.left + model.border[3] + model.padding[3],
+      top: box.top + model.border[0] + model.padding[0],
+      right: box.right - model.border[1] - model.padding[1],
+      bottom: box.bottom - model.border[2] - model.padding[2]
+    };
+    const labelled = new Set();
+    return gapBoxesFor(element, model.gap, content).map((space) => {
+      const first = !labelled.has(space.axis);
+      labelled.add(space.axis);
+      return { kind: "gap", box: { left: space.left, right: space.right, top: space.top, bottom: space.bottom }, value: model.gap[space.axis], labelled: first, utility: first ? spacingClassOf(element, "gap", space.axis, model.gap[space.axis]) : undefined };
+    });
+  }
+  function bandContext() {
+    const ruling = measuring && rulerAnchor === null && draft === null;
+    return rulerOn() && (((mode === "picking" || mode === "adjust") && !measuring) || ruling);
+  }
+  function renderBands(target, box) {
+    bandsLayer?.remove();
+    bandsLayer = null;
+    if (target === null || !bandContext()) return;
+    const rect = boxOfRect(box);
+    const model = boxModelOf(target);
+    const bands = [...marginBandsFor(target, rect, model), ...paddingBandsFor(target, rect, model), ...gapBandsFor(target, rect, model)];
+    if (bands.length === 0) return;
+    bandsLayer = el("div", { class: "lr-bands" });
+    for (const band of bands) {
+      bandsLayer.append(el("div", { class: `band band-${band.kind}`, style: boxStyleOfRect(band.box) }));
+    }
+    for (const band of bands) {
+      if (band.labelled !== true) continue;
+      bandsLayer.append(el("span", { class: `band-value band-value-${band.kind}`, style: centerAt(band.box) }, String(roundPx(band.value)), band.utility !== undefined ? el("span", { class: "band-utility" }, band.utility) : null));
+    }
+    fixedLayer.append(bandsLayer);
   }
   function showHighlight(target) {
     clearHighlight();
@@ -2974,6 +3231,7 @@
     );
     highlightLabel.style.transform = `translate(${Math.max(4, box.left)}px, ${below ? box.bottom + 6 : box.top - 26}px)`;
     fixedLayer.append(highlightEl, highlightLabel);
+    renderBands(target, box);
   }
 
   let revealTimer = null;
@@ -3043,10 +3301,14 @@
     "mousemove",
     (event) => {
       const inHost = event.composedPath().some((n) => n === host || (n instanceof Node && host.contains(n)));
-      if (meterAlt && meterRef !== null && !inHost) {
-        renderMeter(event.target instanceof Element ? event.target : null);
+      if (measuring && rulerOn()) {
+        const measureTarget = !inHost && event.target instanceof Element ? event.target : null;
+        if (measureTarget !== null && rulerAnchor !== null && measureTarget !== rulerAnchor.element) rulerMeasuredFrom = measureTarget;
+        if (measureTarget !== null && draft === null && rulerAnchor !== null) clearHighlight();
+        renderGuides(measureTarget);
       }
-      if ((mode === null && !groupMode) || draft !== null) return;
+      const ruling = measuring && rulerAnchor === null && draft === null;
+      if ((mode === null && !groupMode && !ruling) || draft !== null) return;
       if (inHost) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!target || target === hovered) return;
@@ -3058,7 +3320,7 @@
   document.addEventListener(
     "click",
     (event) => {
-      if (mode === null && !groupMode) return;
+      if (mode === null && !groupMode && !(measuring && rulerOn())) return;
       if (event.composedPath().some((n) => n === host || (n instanceof Node && host.contains(n)))) return;
       const target = event.target instanceof Element ? event.target : null;
       if (!target) return;
@@ -3066,7 +3328,11 @@
       event.stopPropagation();
       if (mode === "picking") {
         if (duplicateArmed !== null) createDuplicatePin(target, event);
-        else openDraft(target, event);
+        else {
+          const parent = target.parentElement;
+          const measureParent = measuring && rulerOn() && parent !== null && parent !== document.documentElement;
+          openDraft(target, event, measureParent ? { element: parent, parent: true } : undefined);
+        }
 
         setMode(null);
       } else if (mode === "adjust") {
@@ -3076,17 +3342,27 @@
         event.preventDefault();
         event.stopPropagation();
         void groupPick(target);
+      } else if (measuring && rulerOn()) {
+        if (draft !== null) {
+          draft.measuredTo = target === draft.anchorEl ? null : { element: target, label: quickLabel(target), parent: false };
+          syncMeasuredChip();
+          renderGuides(target);
+        } else {
+          const same = rulerAnchor !== null && rulerAnchor.element === target;
+          const rect = target.getBoundingClientRect();
+          rulerAnchor = same ? null : { element: target, offsets: { ox: event.clientX - rect.left, oy: event.clientY - rect.top } };
+          rulerMeasuredFrom = null;
+          setHint(rulerAnchor !== null ? t("rulerAnchorHint") : null);
+          const focused = host.shadowRoot?.activeElement;
+          if (focused instanceof HTMLElement) focused.blur();
+        }
       }
     },
     true
   );
 
   function handleEscape(event) {
-    if (gridStepper !== null) {
-      closeGridStepper();
-      return true;
-    }
-    resetMeter();
+    clearGuides();
     if (focusState.current !== null) {
       exitFocusMode();
       return true;
@@ -3112,6 +3388,11 @@
     if (draft !== null) {
       discardDraft();
     } else if (mode !== null) setMode(null);
+    else if (rulerAnchor !== null) {
+      rulerAnchor = null;
+      rulerMeasuredFrom = null;
+      setHint(null);
+    }
     return true;
   }
 
@@ -3120,7 +3401,7 @@
     (event) => {
       const from = event.composedPath?.()[0] ?? event.target;
       const tag = from?.tagName;
-      if (meterAltKeydown(event)) return;
+      if (rulerAltKeydown(event)) return;
       if (event.key === "Escape" && captureAbort !== null) {
         event.preventDefault();
         event.stopPropagation();
@@ -3160,9 +3441,20 @@
       }
       // One key arms one mode: the first match wins, so a settings file that names the same key
       // for two modes cannot arm both at once.
-      if (hotkeyMatches(event, hotkeyComment)) { if (drawMode) toggleDraw(false); setMode(mode === "picking" ? null : "picking"); }
+      if (hotkeyMatches(event, hotkeyComment)) {
+        if (drawMode) toggleDraw(false);
+        if (mode === "picking") setMode(null);
+        else if (draft === null && rulerAnchor !== null && rulerAnchor.element.isConnected) {
+          const anchor = rulerAnchor;
+          const other = rulerMeasuredFrom !== null && rulerMeasuredFrom.isConnected ? rulerMeasuredFrom : null;
+          const rect = anchor.element.getBoundingClientRect();
+          openDraft(anchor.element, { clientX: rect.left + anchor.offsets.ox, clientY: rect.top + anchor.offsets.oy }, other !== null ? { element: other, parent: false } : undefined);
+        }
+        else setMode(mode === "picking" ? null : "picking");
+      }
       else if (hotkeyMatches(event, hotkeyAdjust)) { if (drawMode) toggleDraw(false); setMode(mode === "adjust" ? null : "adjust"); }
       else if (hotkeyMatches(event, hotkeyDraw)) toggleDraw();
+      else if (hotkeyMatches(event, hotkeyRuler)) toggleRuler();
       else if (hotkeyMatches(event, hotkeyHidePins)) setHidden(!hidden);
       if (event.key === "Escape") {
         handleEscape(event);
@@ -3179,7 +3471,7 @@
   document.addEventListener(
     "keyup",
     (event) => {
-      meterAltKeyup(event);
+      rulerAltKeyup(event);
     },
     true
   );
@@ -3190,13 +3482,15 @@
     if (mode !== "picking" && duplicateArmed !== null) duplicateArmed = null;
     if (mode !== "picking" && mode !== "adjust") clearHighlight();
     if (mode === "picking") {
-      setHint(t("pickHint"));
+      rulerAnchor = null;
+      rulerMeasuredFrom = null;
+      setHint(rulerOn() ? `${t("pickHint")} · ${t("rulerMeasureSuffix")}` : t("pickHint"));
       closePanels();
     } else if (mode === "adjust") {
       setHint(t("adjustHint"));
       closePanels();
     } else {
-      setHint(null);
+      setHint(rulerAnchor !== null ? t("rulerAnchorHint") : null);
     }
     updateToolbar();
   }
@@ -3802,6 +4096,51 @@
     renderDraft();
   }
 
+  function charCountState(len) {
+    const limit = 300;
+    if (len < limit * 0.8) return null;
+    return { text: `${len} / ${limit}`, over: len > limit };
+  }
+  function wireCommentGrowth(textarea) {
+    const count = el("span", { class: "lr-char-count", "aria-live": "polite" });
+    count.hidden = true;
+    count.title = t("charCountHint");
+    const update = () => {
+      const state = charCountState(textarea.value.length);
+      if (state === null) {
+        count.hidden = true;
+        return;
+      }
+      count.hidden = false;
+      count.textContent = state.text;
+      count.classList.toggle("over", state.over);
+    };
+    const grow = () => {
+      textarea.style.height = "auto";
+      textarea.style.height = `${Math.min(textarea.scrollHeight, 320)}px`;
+    };
+    const refresh = () => { grow(); update(); };
+    textarea.addEventListener("input", refresh);
+    textarea.parentNode.insertBefore(count, textarea.nextSibling);
+    refresh();
+  }
+
+  function visiblePseudos(target) {
+    const out = [];
+    for (const pseudo of ["::before", "::after"]) {
+      const cs = getComputedStyle(target, pseudo);
+      const content = cs?.content;
+      if (content === undefined || content === "none" || content === "normal" || content === "") continue;
+      if (cs?.display === "none") continue;
+      out.push(pseudo);
+    }
+    return out;
+  }
+
+  function captureViewport() {
+    return { w: window.innerWidth, h: window.innerHeight, scrollX: window.scrollX, scrollY: window.scrollY };
+  }
+
   function insertAtCaret(textarea, text) {
     const value = textarea.value ?? "";
     const start = textarea.selectionStart ?? value.length;
@@ -4002,20 +4341,40 @@
       ),
       el("div", { class: "prompt-input" }, pasteChipNode, textarea, el("div", { class: "prompt-actions" }, el("div", { class: "prompt-extras" }, renderTemplateRow(textarea), shotToggle, dictateButton(textarea)), submit))
     );
+    const pseudoOptions = visiblePseudos(draft.anchorEl);
+    if (pseudoOptions.length > 0) {
+      const options = [["", t("pseudoElement")], ...pseudoOptions.map((p) => [p, p])];
+      const buttons = options.map(([value, label]) => {
+        const btn = el("button", { type: "button", class: value === draft.pseudo ? "on" : "" }, label);
+        btn.addEventListener("click", () => {
+          draft.pseudo = value;
+          for (const other of buttons) other.classList.toggle("on", other === btn);
+        });
+        return btn;
+      });
+      composerNode.insertBefore(el("div", { class: "pseudo-row" }, ...buttons), composerNode.querySelector(".prompt-input"));
+    }
     fixedLayer.append(composerNode);
     applyPanelPosition(composerNode, "composer");
     wirePanelDrag(composerNode, "composer", placeComposerDefault);
+    wireCommentGrowth(textarea);
+    syncMeasuredChip();
     textarea.focus({ preventScroll: true });
   }
 
-  function openDraft(target, event) {
+  function openDraft(target, event, measuredTo) {
     pastedShot = null;
+    rulerAnchor = null;
+    rulerMeasuredFrom = null;
+    setHint(null);
     const rect = target.getBoundingClientRect();
     draft = {
       anchorEl: target,
       selector: cssPath(target),
       label: quickLabel(target),
       component: reactComponentName(target),
+      pseudo: "",
+      measuredTo: measuredTo ?? null,
       rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
       offsets: { ox: event ? event.clientX - rect.left : rect.width / 2, oy: event ? event.clientY - rect.top : rect.height / 2 }
     };
@@ -4044,11 +4403,15 @@
       pageUrl: PAGE_URL,
       rect: draft.rect,
       offsets: draft.offsets,
+      viewport: captureViewport(),
       shot,
       status: "queued",
       at: Date.now()
     };
     if (viewportPresetWidth !== null) pin.viewportWidth = viewportPresetWidth;
+    if (draft.pseudo !== "") pin.pseudo = draft.pseudo;
+    const spacing = spacingForDraft();
+    if (spacing !== null) pin.spacing = spacing;
     if (pastedShot !== null) pin.pastedShot = pastedShot;
     pins.push(pin);
     savePins();
@@ -4079,7 +4442,10 @@
         afterShot: p.afterShot ?? null,
         pastedShot: p.pastedShot ?? null,
         groupId: p.groupId ?? null,
-        viewportWidth: p.viewportWidth ?? null
+        viewportWidth: p.viewportWidth ?? null,
+        pseudo: p.pseudo ?? "",
+        viewport: p.viewport ?? null,
+        spacing: p.spacing ?? null
       }))
     };
     try {
@@ -4278,7 +4644,7 @@
     else toast(t("cssCopyFailed"));
   }
   function copySelectorText(pin) {
-    const write = navigator.clipboard?.writeText(pin.selector);
+    const write = navigator.clipboard?.writeText(`${pin.selector}${typeof pin.pseudo === "string" ? pin.pseudo : ""}`);
     if (write && typeof write.then === "function") write.then(() => toast(t("selectorCopied"), 3200)).catch(() => toast(t("cssCopyFailed"), 3200));
     else toast(t("cssCopyFailed"), 3200);
   }
@@ -4505,6 +4871,7 @@
         offsets: pick.offsets,
         shot: pick.shot,
         groupId,
+        viewport: captureViewport(),
         status: "queued",
         at: Date.now()
       });
@@ -4550,6 +4917,7 @@
     );
     fixedLayer.append(composer);
     groupComposerNode = composer;
+    wireCommentGrowth(textarea);
     textarea.focus({ preventScroll: true });
   }
   function openGroupComposer() {
@@ -4934,6 +5302,7 @@
             rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
             offsets: { ox: rect.width / 2, oy: rect.height / 2 },
             shot: null,
+            viewport: captureViewport(),
             status: "queued",
             at: Date.now()
           };
@@ -5062,6 +5431,7 @@
         el("button", {
           class: "danger",
           onclick: () => {
+            const at = pins.indexOf(pin);
             pins = pins.filter((x) => x !== pin);
             savePins();
             openPinId = null;
@@ -5069,7 +5439,12 @@
             pinPanelNode = null;
             exitFocusMode();
             renderPins();
-            toast(t("pinDeleted"));
+            toastAction(t("pinDeleted"), t("undo"), () => {
+              pins.splice(Math.min(at, pins.length), 0, pin);
+              savePins();
+              renderPins();
+              void postSnapshot();
+            });
           }
         }, t("del"))
       ),
@@ -5095,6 +5470,7 @@
     panel.style.top = `${top}px`;
     applyPanelPosition(panel, "pin");
     wirePanelDrag(panel, "pin", placePinDefault);
+    wireCommentGrowth(textarea);
   }
 
   function savePinComment(pin, textarea) {
@@ -5174,6 +5550,98 @@
   };
   const CONTENT_SIZING = ["auto","min-content","max-content","fit-content"];
   const FONT_MENU_OPTIONS = ["Inter, sans-serif","system-ui, sans-serif","Arial, sans-serif","Helvetica, sans-serif","Roboto, sans-serif","Georgia, serif","Times New Roman, serif","ui-monospace, monospace"];
+  function splitCssList(value, separator) {
+    const out = [];
+    let depth = 0;
+    let quote = null;
+    let current = "";
+    for (const ch of value) {
+      if (quote !== null) {
+        current += ch;
+        if (ch === quote) quote = null;
+        continue;
+      }
+      if (ch === "\"" || ch === "'") { quote = ch; current += ch; continue; }
+      if (ch === "(") depth += 1;
+      if (ch === ")") depth = Math.max(0, depth - 1);
+      if (ch === separator && depth === 0) {
+        out.push(current);
+        current = "";
+        continue;
+      }
+      current += ch;
+    }
+    out.push(current);
+    return out;
+  }
+  function parseCssDeclarations(text) {
+    if (typeof text !== "string" || text.trim() === "") return [];
+    const out = [];
+    for (const raw of splitCssList(text, ";")) {
+      const part = raw.trim();
+      const colon = part.indexOf(":");
+      if (colon <= 0) continue;
+      const prop = part.slice(0, colon).trim().toLowerCase();
+      let value = part.slice(colon + 1).trim();
+      if (value.length >= 2) {
+        const first = value[0];
+        if ((first === "\"" || first === "'") && value[value.length - 1] === first) value = value.slice(1, -1);
+      }
+      if (prop === "" || value === "" || /[^a-z-]/.test(prop)) continue;
+      out.push({ prop, value });
+    }
+    return out;
+  }
+  function expandCssBox(prop, value) {
+    const parts = splitCssList(value, " ").map((p) => p.trim()).filter((p) => p !== "");
+    if (parts.length === 0 || parts.length > 4) return [];
+    const [top, right = top, bottom = top, left = right] = parts;
+    return [["top", top], ["right", right], ["bottom", bottom], ["left", left]].map(([side, sideValue]) => ({ prop: `${prop}-${side}`, value: sideValue }));
+  }
+  function isCssColor(value) {
+    if (parseColor(value) !== null) return true;
+    if (!value.startsWith("#")) return false;
+    const digits = value.slice(1);
+    return (digits.length === 3 || digits.length === 4 || digits.length === 6 || digits.length === 8) && /^[0-9a-f]+$/iu.test(digits);
+  }
+  function expandCssBorder(value) {
+    const rest = splitCssList(value, " ").map((p) => p.trim()).filter((p) => p !== "");
+    const out = [];
+    const widthPart = rest.findIndex((p) => parseNumeric(p) !== null);
+    if (widthPart !== -1) { out.push({ prop: "border-width", value: rest[widthPart] }); rest.splice(widthPart, 1); }
+    const stylePart = rest.findIndex((p) => PROP_META["border-style"].options.includes(p.toLowerCase()));
+    if (stylePart !== -1) { out.push({ prop: "border-style", value: rest[stylePart].toLowerCase() }); rest.splice(stylePart, 1); }
+    const colorRest = rest.join(" ");
+    if (colorRest !== "" && isCssColor(colorRest)) out.push({ prop: "border-color", value: colorRest });
+    return out;
+  }
+  function cssPasteEntries(text) {
+    const accepted = [];
+    let rejected = 0;
+    for (const { prop, value } of parseCssDeclarations(text)) {
+      let candidates = [];
+      if (prop === "margin" || prop === "padding") candidates = expandCssBox(prop, value);
+      else if (prop === "border") candidates = expandCssBorder(value);
+      else if (prop === "background") candidates = isCssColor(value) ? [{ prop: "background-color", value }] : [];
+      else if (prop === "border-radius") candidates = value.includes("/") ? [] : [{ prop, value }];
+      else if (EDITABLE_PROPS.includes(prop)) candidates = [{ prop, value }];
+      if (candidates.length === 0) { rejected += 1; continue; }
+      for (const entry of candidates) {
+        const meta = PROP_META[entry.prop];
+        const ok = meta !== undefined && isSafeValue(entry.value)
+          && (meta.kind !== "menu" || meta.options.includes(entry.value))
+          && (meta.kind !== "number" || parseNumeric(entry.value) !== null || (meta.options ?? []).includes(entry.value));
+        if (!ok) { rejected += 1; continue; }
+        accepted.push(entry);
+      }
+    }
+    return { accepted, rejected };
+  }
+  function applyCssPaste(text) {
+    const { accepted, rejected } = cssPasteEntries(text);
+    for (const entry of accepted) adjustUpdateProperty(entry.prop, entry.value);
+    return { applied: accepted.length, rejected };
+  }
 
 
   const NUM_RE = /^\s*(-?(?:\d+\.?\d*|\.\d+))\s*([a-z%]*)\s*$/iu;
@@ -5830,9 +6298,66 @@
     wrap.__refresh = (display) => { input.value = display; lastNumeric = parseNumeric(display) ?? lastNumeric; handle.disabled = numericValue() === null; };
     return wrap;
   }
+  function hexFromRgb(r, g, b) {
+    return `#${[r, g, b].map((n) => Math.max(0, Math.min(255, Math.round(Number(n)))).toString(16).padStart(2, "0")).join("")}`;
+  }
+  function pickPointAt(clientX, clientY, innerWidth, innerHeight, canvasWidth, canvasHeight) {
+    const scaleX = canvasWidth / Math.max(1, innerWidth);
+    const scaleY = canvasHeight / Math.max(1, innerHeight);
+    return {
+      x: Math.max(0, Math.min(canvasWidth - 1, Math.round(clientX * scaleX))),
+      y: Math.max(0, Math.min(canvasHeight - 1, Math.round(clientY * scaleY)))
+    };
+  }
+  function showCapturePicker(img, onPick) {
+    const layer = el("div", { class: "lr-color-picker" });
+    const hint = el("div", { class: "lr-color-picker-hint" }, t("eyedropperPickHint"));
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const context = canvas.getContext("2d");
+    context.drawImage(img, 0, 0);
+    const done = () => {
+      layer.remove();
+      document.removeEventListener("keydown", onKey, true);
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") { event.stopPropagation(); done(); }
+    };
+    document.addEventListener("keydown", onKey, true);
+    layer.append(img, hint);
+    layer.addEventListener("click", (event) => {
+      const point = pickPointAt(event.clientX, event.clientY, window.innerWidth, window.innerHeight, canvas.width, canvas.height);
+      const data = context.getImageData(point.x, point.y, 1, 1).data;
+      done();
+      onPick(hexFromRgb(data[0], data[1], data[2]));
+    });
+    fixedLayer.append(layer);
+  }
+  function openCapturePicker(onPick) {
+    void (async () => {
+      const shot = await captureCropFor({ x: 0, y: 0, w: window.innerWidth, h: window.innerHeight }, 0);
+      if (shot === null) { toast(t("eyedropperFail"), 3200); return; }
+      const img = new Image();
+      img.alt = "";
+      img.onload = () => showCapturePicker(img, onPick);
+      img.onerror = () => toast(t("eyedropperFail"), 3200);
+      img.src = shot;
+    })();
+  }
   function colorControl(value, onChange) {
     const wrap = el("span", { class: "lr-color" });
     const swatchWrap = el("span", { class: "lr-swatch" });
+    const dropper = el("button", { class: "lr-dropper", type: "button", title: t("eyedropper") }, ICONS.dropper);
+    dropper.addEventListener("click", () => {
+      if (typeof window.EyeDropper === "function") {
+        void new window.EyeDropper().open().then((result) => {
+          if (typeof result?.sRGBHex === "string" && result.sRGBHex !== "") onChange(result.sRGBHex);
+        }).catch(() => {});
+      } else {
+        openCapturePicker((hex) => onChange(hex));
+      }
+    });
     const pick = el("input", { type: "color", "aria-label": value });
     const parsed = parseColor(value);
     pick.value = parsed === null ? "#000000" : hexOf(parsed);
@@ -5842,7 +6367,7 @@
     });
     swatchWrap.append(pick);
     const text = lrField(parsed === null ? value : hexOf(parsed), (next) => onChange(next), { escapeRestore: true });
-    wrap.append(swatchWrap, text);
+    wrap.append(swatchWrap, dropper, text);
     wrap.__refresh = (current, isInvalid) => {
       const p = parseColor(current);
       pick.value = p === null ? "#000000" : hexOf(p);
@@ -6296,6 +6821,16 @@
     adjustCommentInput = el("textarea", { class: "lr-comment", placeholder: t("commentOptional"), rows: "2" });
     adjustCommentInput.value = existing?.comment === "Ajuste visual" ? "" : (existing?.comment ?? "");
     adjustCommentInput.addEventListener("input", () => rerenderAdjustRows());
+    adjustCommentInput.addEventListener("paste", (event) => {
+      const text = event.clipboardData?.getData("text") ?? "";
+      if (text.trim() === "") return;
+      const { applied, rejected } = applyCssPaste(text);
+      if (applied === 0) return;
+      event.preventDefault();
+      let message = t("cssPastedApplied").replace("{n}", String(applied));
+      if (rejected > 0) message += ` · ${t("cssPastedIgnored").replace("{n}", String(rejected))}`;
+      toast(message, 3200);
+    });
     panel.append(adjustCommentInput);
 
     const body = el("div", { class: "lr-insp-body" });
@@ -6441,6 +6976,7 @@
           pageUrl: PAGE_URL,
           rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
           offsets: { ox: rect.width / 2, oy: rect.height / 2 },
+          viewport: captureViewport(),
           status: "queued",
           at: Date.now()
         };
@@ -6574,6 +7110,19 @@
   function toast(text, ms = 2600) {
     mountShadow();
     pushToast(toastStack, text, ms, el);
+  }
+
+  function toastAction(text, actionLabel, onAction, ms = 6000) {
+    mountShadow();
+    const item = pushToast(toastStack, text, ms, el);
+    const action = el("button", { class: "toast-action", type: "button" }, actionLabel);
+    action.addEventListener("click", () => {
+      action.disabled = true;
+      onAction();
+      item.remove();
+    });
+    item.insertBefore(action, item.lastChild);
+    return item;
   }
 
   function closePanels() {

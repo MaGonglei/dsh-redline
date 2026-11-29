@@ -53,6 +53,37 @@ const REQUIRED_OVERLAY_SYMBOLS = [
   "function pasteWorkerSource",
   "function decodePastedImageInWorker",
   "function bufferToBase64",
+  "function charCountState",
+  "function wireCommentGrowth",
+  "function toastAction",
+  "function visiblePseudos",
+  "function captureViewport",
+  "function splitCssList",
+  "function parseCssDeclarations",
+  "function cssPasteEntries",
+  "function applyCssPaste",
+  "function hexFromRgb",
+  "function pickPointAt",
+  "function showCapturePicker",
+  "function openCapturePicker",
+  "function snapAngle",
+  "function measureBetween",
+  "function toSpacing",
+  "function boxModelOf",
+  "function gapBoxesFor",
+  "function spacingClassOf",
+  "function marginBandsFor",
+  "function paddingBandsFor",
+  "function gapBandsFor",
+  "function renderBands",
+  "function rulerOn",
+  "function toggleRuler",
+  "function measurePair",
+  "function renderGuides",
+  "function spacingForDraft",
+  "function syncMeasuredChip",
+  "function rulerAltKeydown",
+  "function rulerAltKeyup",
   "const EDITABLE_PROPS",
   "const PROP_META",
   "const t = (key) =>"
@@ -1147,6 +1178,320 @@ export async function runClientSuite(harness, { pluginDir }) {
       "session cleanup missing");
   }
 
+  harness.section("client: overlay comment growth");
+  {
+    const stateOf = extractFunction(overlay, "charCountState");
+    const run = stateOf === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${stateOf}
+      return JSON.stringify([charCountState(0), charCountState(239), charCountState(240), charCountState(300), charCountState(301), charCountState(500)]);
+    }`, "charCountState")());
+    harness.eq("overlay: the char count appears past 80% of the recommendation and flags the overflow",
+      run,
+      [null, null, { text: "240 / 300", over: false }, { text: "300 / 300", over: false }, { text: "301 / 300", over: true }, { text: "500 / 300", over: true }]);
+    const wired = template.split("wireCommentGrowth(textarea);").length - 1;
+    harness.check("overlay: the growth wiring lands on the draft, group and pin panel composers", wired === 3, `wired=${wired}`);
+    const growBody = extractFunction(overlay, "wireCommentGrowth") ?? "";
+    harness.check("overlay: the growth wiring grows by scrollHeight and tracks the input event",
+      growBody.includes("scrollHeight") && growBody.includes('addEventListener("input"') && growBody.includes("charCountState("),
+      "growth body missing");
+    harness.check("overlay: the composer grows to the raised cap",
+      overlay.includes("max-height: 320px") && growBody.includes("Math.min(textarea.scrollHeight, 320)"),
+      "cap mismatch");
+    harness.includes("overlay: the char count carries the recommendation hint", overlay, ".lr-char-count");
+    harness.includes("overlay: the char count flags the overflow colour", overlay, ".lr-char-count.over");
+    const hint = template.includes('"charCountHint": "Recommended up to 300 characters"')
+      && template.includes('"charCountHint": "Recomendado até 300 caracteres"')
+      && template.includes('"charCountHint": "建议不超过 300 个字符"')
+      && template.includes('"charCountHint": "Рекомендуется до 300 символов"');
+    harness.check("overlay: the char count hint is translated in the four inline tables", hint, "hint missing");
+  }
+
+  harness.section("client: overlay pin delete undo");
+  {
+    const actionBody = extractFunction(overlay, "toastAction") ?? "";
+    harness.check("overlay: the toast action arms once, runs and dismisses itself",
+      actionBody.includes("pushToast(") && actionBody.includes("onAction") &&
+      actionBody.includes("action.disabled = true") && actionBody.includes("item.remove()"),
+      "toastAction body missing");
+    const idx = template.indexOf("toastAction(t(\"pinDeleted\")");
+    const excerpt = idx === -1 ? "" : template.slice(idx, idx + 300);
+    harness.check("overlay: the delete notice restores the pin in place and re-syncs the host",
+      excerpt.includes("pins.splice(Math.min(at, pins.length), 0, pin)") &&
+      excerpt.includes("savePins();") && excerpt.includes("renderPins();") && excerpt.includes("postSnapshot()"),
+      excerpt === "" ? "handler missing" : excerpt);
+    const undoKeys = template.includes('"undo": "Undo"') && template.includes('"undo": "Desfazer"')
+      && template.includes('"undo": "撤销"') && template.includes('"undo": "Отменить"');
+    harness.check("overlay: the undo label is translated in the four inline tables", undoKeys, "undo keys missing");
+    harness.includes("overlay: the toast action is styled", overlay, ".toast-action");
+  }
+
+  harness.section("client: overlay pseudo element pins");
+  {
+    const pseudoSrc = extractFunction(overlay, "visiblePseudos");
+    const run = pseudoSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`(getComputedStyle) => {
+      ${pseudoSrc}
+      return JSON.stringify([
+        visiblePseudos({ before: { content: "none", display: "block" }, after: { content: "none", display: "block" } }),
+        visiblePseudos({ before: { content: "normal", display: "block" }, after: { content: "none", display: "block" } }),
+        visiblePseudos({ before: { content: "", display: "block" }, after: { content: "none", display: "block" } }),
+        visiblePseudos({ before: { content: "'★'", display: "block" }, after: { content: "none", display: "block" } }),
+        visiblePseudos({ before: { content: "'★'", display: "none" }, after: { content: "none", display: "block" } }),
+        visiblePseudos({ before: { content: "'★'", display: "block" }, after: { content: "url(x.png)", display: "block" } })
+      ]);
+    }`, "visiblePseudos")((el, pseudo) => (pseudo === "::after" ? el.after : el.before)));
+    harness.eq("overlay: the pseudo detector reads rendered generated content only",
+      run,
+      [[], [], [], ["::before"], [], ["::before", "::after"]]);
+    harness.check("overlay: the draft stamp records the chosen pseudo on submit",
+      template.includes("pseudo: \"\",") && template.includes("if (draft.pseudo !== \"\") pin.pseudo = draft.pseudo;"),
+      "draft pseudo stamp missing");
+    harness.includes("overlay: the submitted payload carries the pseudo field", overlay, "pseudo: p.pseudo ?? \"\"");
+    harness.includes("overlay: the selector copy appends the pseudo", overlay, "typeof pin.pseudo === \"string\" ? pin.pseudo : \"\"");
+    harness.check("overlay: the composer target row is built from the detected pseudos",
+      template.includes("const pseudoOptions = visiblePseudos(draft.anchorEl);") && template.includes('class: "pseudo-row"'),
+      "pseudo row wiring missing");
+    const pseudoKeys = template.includes('"pseudoElement": "Element"') && template.includes('"pseudoElement": "Elemento"')
+      && template.includes('"pseudoElement": "元素"') && template.includes('"pseudoElement": "Элемент"');
+    harness.check("overlay: the pseudo element label is translated in the four inline tables", pseudoKeys, "pseudoElement keys missing");
+    harness.includes("overlay: the pseudo row is styled", overlay, ".pseudo-row button.on");
+  }
+
+  harness.section("client: overlay window context");
+  {
+    const vpSrc = extractFunction(overlay, "captureViewport");
+    const run = vpSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`(window) => {
+      ${vpSrc}
+      return JSON.stringify([captureViewport()]);
+    }`, "captureViewport")({ innerWidth: 1280, innerHeight: 800, scrollX: 0, scrollY: 340 }));
+    harness.eq("overlay: the capture viewport reads the real frame and the scroll position",
+      run,
+      [{ w: 1280, h: 800, scrollX: 0, scrollY: 340 }]);
+    const stamped = template.split("viewport: captureViewport(),").length - 1;
+    harness.check("overlay: every pin creation stamps the capture viewport", stamped === 6, `stamped=${stamped}`);
+    harness.includes("overlay: the submitted payload carries the viewport snapshot", overlay, "viewport: p.viewport ?? null");
+  }
+
+  harness.section("client: overlay inspector css paste");
+  {
+    const splitSrc = extractFunction(overlay, "splitCssList");
+    const declSrc = extractFunction(overlay, "parseCssDeclarations");
+    const declRun = splitSrc === undefined || declSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${splitSrc}
+      ${declSrc}
+      return JSON.stringify([
+        parseCssDeclarations("color: #333; padding: 8px 16px"),
+        parseCssDeclarations('font-family: "Inter, sans-serif"; color: red'),
+        parseCssDeclarations("COLOR: red"),
+        parseCssDeclarations("box-shadow: 0 0 2px rgba(0,0,0,.5); color: red"),
+        parseCssDeclarations("color; : bad; color: ;")
+      ]);
+    }`, "parseCssDeclarations")());
+    harness.eq("overlay: the css parser splits top level declarations only",
+      declRun,
+      [
+        [{ prop: "color", value: "#333" }, { prop: "padding", value: "8px 16px" }],
+        [{ prop: "font-family", value: "Inter, sans-serif" }, { prop: "color", value: "red" }],
+        [{ prop: "color", value: "red" }],
+        [{ prop: "box-shadow", value: "0 0 2px rgba(0,0,0,.5)" }, { prop: "color", value: "red" }],
+        []
+      ]);
+    const boxSrc = extractFunction(overlay, "expandCssBox");
+    const borderSrc = extractFunction(overlay, "expandCssBorder");
+    const entriesSrc = extractFunction(overlay, "cssPasteEntries");
+    const numericSrc = extractFunction(overlay, "parseNumeric");
+    const colorSrc = extractFunction(overlay, "parseColor");
+    const safeSrc = extractFunction(overlay, "isSafeValue");
+    const cssColorSrc = extractFunction(overlay, "isCssColor");
+    const metaObj = evaluateObjectLiteral(extractObjectLiteral(overlay, "const PROP_META"), "PROP_META");
+    const numRe = /const NUM_RE = (\/.+\/[a-z]*);/.exec(overlay)?.[1];
+    const ready = splitSrc !== undefined && declSrc !== undefined && boxSrc !== undefined && borderSrc !== undefined
+      && entriesSrc !== undefined && numericSrc !== undefined && colorSrc !== undefined && safeSrc !== undefined
+      && cssColorSrc !== undefined && metaObj !== undefined && numRe !== undefined;
+    const entriesRun = ready
+      ? JSON.parse(evaluateExpression(`(EDITABLE_PROPS, PROP_META) => {
+      const NUM_RE = ${numRe};
+      ${numericSrc}
+      ${colorSrc}
+      ${safeSrc}
+      ${cssColorSrc}
+      ${splitSrc}
+      ${declSrc}
+      ${boxSrc}
+      ${borderSrc}
+      ${entriesSrc}
+      return JSON.stringify([
+        cssPasteEntries("color: #333; padding: 8px 16px; display: mything"),
+        cssPasteEntries("border: 1px solid #333"),
+        cssPasteEntries("background: #fff; border-radius: 8px / 4px; foo: bar"),
+        cssPasteEntries("width: garbage!!; margin: 4px")
+      ]);
+    }`, "cssPasteEntries")(editableProps(overlay), metaObj))
+      : undefined;
+    harness.eq("overlay: the css paste pipeline fills recognised properties and counts the rest",
+      entriesRun,
+      [
+        { accepted: [{ prop: "color", value: "#333" }, { prop: "padding-top", value: "8px" }, { prop: "padding-right", value: "16px" }, { prop: "padding-bottom", value: "8px" }, { prop: "padding-left", value: "16px" }], rejected: 1 },
+        { accepted: [{ prop: "border-width", value: "1px" }, { prop: "border-style", value: "solid" }, { prop: "border-color", value: "#333" }], rejected: 0 },
+        { accepted: [{ prop: "background-color", value: "#fff" }], rejected: 2 },
+        { accepted: [{ prop: "margin-top", value: "4px" }, { prop: "margin-right", value: "4px" }, { prop: "margin-bottom", value: "4px" }, { prop: "margin-left", value: "4px" }], rejected: 1 }
+      ]);
+    const applyBody = extractFunction(overlay, "applyCssPaste") ?? "";
+    harness.check("overlay: the paste lands each recognised value through the manual adjustment path",
+      applyBody.includes("cssPasteEntries(") && applyBody.includes("adjustUpdateProperty("),
+      "applyCssPaste body missing");
+    harness.check("overlay: the inspector comment box intercepts the css paste",
+      template.includes('adjustCommentInput.addEventListener("paste"') && template.includes("applyCssPaste(text)"),
+      "paste wiring missing");
+    const pasteKeys = template.includes('"cssPastedApplied": "{n} adjustments applied"') && template.includes('"cssPastedApplied": "{n} ajustes aplicados"')
+      && template.includes('"cssPastedApplied": "已应用 {n} 项调整"') && template.includes('"cssPastedApplied": "Применено настроек: {n}"')
+      && template.includes('"cssPastedIgnored": "{n} values ignored"') && template.includes('"cssPastedIgnored": "{n} valores ignorados"')
+      && template.includes('"cssPastedIgnored": "忽略 {n} 个值"') && template.includes('"cssPastedIgnored": "Пропущено значений: {n}"');
+    harness.check("overlay: the paste result toast is translated in the four inline tables", pasteKeys, "toast keys missing");
+  }
+
+  harness.section("client: overlay color eyedropper");
+  {
+    const hexSrc = extractFunction(overlay, "hexFromRgb");
+    const hexRun = hexSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${hexSrc}
+      return JSON.stringify([hexFromRgb(0, 0, 0), hexFromRgb(255, 255, 255), hexFromRgb(16, 32, 200), hexFromRgb(300, -5, 50.4)]);
+    }`, "hexFromRgb")());
+    harness.eq("overlay: the sampled pixel turns into a clamped hex color", hexRun, ["#000000", "#ffffff", "#1020c8", "#ff0032"]);
+    const pointSrc = extractFunction(overlay, "pickPointAt");
+    const pointRun = pointSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${pointSrc}
+      return JSON.stringify([
+        pickPointAt(100, 200, 1280, 800, 1280, 800),
+        pickPointAt(100, 200, 1280, 800, 640, 400),
+        pickPointAt(2000, 1000, 1280, 800, 1280, 800)
+      ]);
+    }`, "pickPointAt")());
+    harness.eq("overlay: the capture pick maps the click through the capture scale and clamps", pointRun, [{ x: 100, y: 200 }, { x: 50, y: 100 }, { x: 1279, y: 799 }]);
+    const controlBody = extractFunction(overlay, "colorControl") ?? "";
+    harness.check("overlay: the color control carries the eyedropper with the native path first",
+      controlBody.includes("lr-dropper") && controlBody.includes("window.EyeDropper") && controlBody.includes("openCapturePicker("),
+      "eyedropper wiring missing");
+    const pickerBody = extractFunction(overlay, "showCapturePicker") ?? "";
+    const openBody = extractFunction(overlay, "openCapturePicker") ?? "";
+    harness.check("overlay: the capture fallback samples the pixel and hands the hex to the control",
+      pickerBody.includes("pickPointAt(") && pickerBody.includes("getImageData(") && pickerBody.includes("hexFromRgb(") &&
+      openBody.includes("captureCropFor(") && openBody.includes("eyedropperFail"),
+      "capture fallback wiring missing");
+    const dropperKeys = template.includes('"eyedropper": "Pick a color from the page"') && template.includes('"eyedropper": "Escolher uma cor da página"')
+      && template.includes('"eyedropper": "从页面取色"') && template.includes('"eyedropper": "Взять цвет со страницы"')
+      && template.includes('"eyedropperPickHint"') && template.includes('"eyedropperFail"');
+    harness.check("overlay: the eyedropper copy is translated in the four inline tables", dropperKeys, "eyedropper keys missing");
+    harness.includes("overlay: the capture picker layer is styled", overlay, ".lr-color-picker");
+  }
+
+  harness.section("client: overlay spacing bands");
+  {
+    const bandHelpers = ["pxValue", "gapBoxesFor", "sideBandsFor", "marginBandsFor", "paddingBandsFor", "gapBandsFor"].map((name) => extractFunction(overlay, name));
+    const classSrc = extractFunction(overlay, "spacingClassOf");
+    const sizeSrc = extractFunction(overlay, "tailwindSize");
+    const rootSrc = extractFunction(overlay, "rootFontSizePx");
+    const bandsRun = bandHelpers.every((src) => src !== undefined) && classSrc !== undefined && sizeSrc !== undefined && rootSrc !== undefined
+      ? JSON.parse(evaluateExpression(`(getComputedStyle, document) => {
+      const SIDE_LETTER = { top: "t", right: "r", bottom: "b", left: "l" };
+      const SIDE_AXIS = { top: "y", right: "x", bottom: "y", left: "x" };
+      ${bandHelpers.join("\n")}
+      ${rootSrc}
+      ${sizeSrc}
+      ${classSrc}
+      const element = { classList: [], children: [
+        { getBoundingClientRect: () => ({ left: 100, top: 100, right: 300, bottom: 120, width: 200, height: 20 }) },
+        { getBoundingClientRect: () => ({ left: 100, top: 130, right: 300, bottom: 140, width: 200, height: 10 }) }
+      ] };
+      const box = { left: 100, top: 100, right: 300, bottom: 150 };
+      const model = { margin: [10, 20, 10, 0], padding: [8, 12, 8, 12], border: [0, 0, 0, 0], gap: { row: 10, column: 0 } };
+      const margins = marginBandsFor(element, box, model).map((band) => [band.kind, band.box.left, band.box.top, band.box.right, band.box.bottom, band.value]);
+      const paddings = paddingBandsFor(element, box, model).map((band) => [band.kind, band.box.left, band.box.top, band.box.right, band.box.bottom, band.value]);
+      const gaps = gapBandsFor(element, box, model);
+      return JSON.stringify([margins, paddings, gaps.length, gaps[0]?.value, gaps[0]?.labelled]);
+    }`, "marginBandsFor")(() => ({ fontSize: "16px" }), { documentElement: {} }))
+      : undefined;
+    harness.eq("overlay: the devtools bands frame margins out, paddings in and flex gaps between",
+      bandsRun,
+      [
+        [["margin", 100, 90, 320, 100, 10], ["margin", 300, 100, 320, 150, 20], ["margin", 100, 150, 320, 160, 10]],
+        [["padding", 100, 100, 300, 108, 8], ["padding", 288, 108, 300, 142, 12], ["padding", 100, 142, 300, 150, 8], ["padding", 100, 108, 112, 142, 12]],
+        1,
+        10,
+        true
+      ]);
+    const classRun = classSrc === undefined || sizeSrc === undefined || rootSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`(getComputedStyle, document) => {
+      const SIDE_LETTER = { top: "t", right: "r", bottom: "b", left: "l" };
+      const SIDE_AXIS = { top: "y", right: "x", bottom: "y", left: "x" };
+      ${rootSrc}
+      ${sizeSrc}
+      ${classSrc}
+      return JSON.stringify([
+        spacingClassOf({ classList: ["pt-4"] }, "padding", "top", 16),
+        spacingClassOf({ classList: ["pt-6"] }, "padding", "top", 16),
+        spacingClassOf({ classList: ["gap-y-2"] }, "gap", "row", 8),
+        spacingClassOf({ classList: ["px-[18px]"] }, "padding", "left", 18)
+      ]);
+    }`, "spacingClassOf")(() => ({ fontSize: "16px" }), { documentElement: {} }));
+    harness.eq("overlay: the band labels name the tailwind utility that sets the computed value",
+      classRun,
+      ["pt-4", undefined, "gap-y-2", "px-[18px]"]);
+    const renderBandsBody = extractFunction(overlay, "renderBands") ?? "";
+    harness.check("overlay: the bands render from the box model with the utility chips",
+      renderBandsBody.includes("boxModelOf(") && renderBandsBody.includes("band-value-") && renderBandsBody.includes("band-utility"),
+      "renderBands body missing");
+    harness.check("overlay: the bands follow the highlight lifecycle",
+      template.includes("renderBands(target, box);") && template.includes("bandsLayer?.remove();"),
+      "highlight wiring missing");
+    harness.includes("overlay: the devtools band colours are styled", overlay, ".band-margin");
+    harness.includes("overlay: the padding band colours are styled", overlay, ".band-padding");
+    harness.includes("overlay: the gap bands hatch", overlay, "repeating-linear-gradient");
+  }
+
+  harness.section("client: overlay angle snapping");
+  {
+    const snapSrc = extractFunction(overlay, "snapAngle");
+    const run = snapSrc === undefined
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${snapSrc}
+      const from = { x: 0, y: 0 };
+      return JSON.stringify([
+        snapAngle(from, { x: 100, y: 8 }),
+        snapAngle(from, { x: 100, y: 100 }),
+        snapAngle(from, { x: 8, y: 100 }),
+        snapAngle(from, { x: -100, y: 0 }),
+        snapAngle(from, { x: -100, y: -100 })
+      ]);
+    }`, "snapAngle")());
+    harness.eq("overlay: shift locks line and arrow drags to 45 degree steps without losing length",
+      run,
+      [{ x: 100, y: 0, degrees: 0 }, { x: 100, y: 100, degrees: 45 }, { x: 0, y: 100, degrees: 90 }, { x: -100, y: 0, degrees: 180 }, { x: -100, y: -100, degrees: 225 }]);
+    harness.check("overlay: the shift lock applies to line and arrow drags only",
+      template.includes('e.shiftKey && (drawLive.item.type === "line" || drawLive.item.type === "arrow")') &&
+      template.includes("snapAngle({ x: drawLive.item.x, y: drawLive.item.y }, to)") &&
+      template.includes("drawLive.degrees = null;"),
+      "snap wiring missing");
+    const labelIdx = template.indexOf("typeof drawLive.degrees === \"number\"");
+    const labelExcerpt = labelIdx === -1 ? "" : template.slice(labelIdx, labelIdx + 560);
+    harness.check("overlay: the drag paints the angle label near the endpoint",
+      labelExcerpt.includes("strokeText") && labelExcerpt.includes("fillText") && labelExcerpt.includes("°"),
+      labelExcerpt === "" ? "label missing" : labelExcerpt);
+  }
+
   harness.section("client: overlay intro tour");
   {
     const stepsOf = extractFunction(overlay, "tourSteps");
@@ -1878,7 +2223,7 @@ return reanchorPin;
       return node;
     };
     const baseStubs = [el, (key) => key, { arrowUp: "icon-arrow", code: "icon-code" }, () => {}, () => null, () => 1];
-    const run = ready ? evaluateExpression(`(el, t, ICONS, mountShadow, anchorPoint, countSelectorMatches, locate, pinDimensions, renderTemplateRow, a11yAuditSection, a11yFixHandler, focusState, rootDiv, applyPanelPosition, wirePanelDrag, window, document, host, pin) => {
+    const run = ready ? evaluateExpression(`(el, t, ICONS, mountShadow, anchorPoint, countSelectorMatches, locate, pinDimensions, renderTemplateRow, a11yAuditSection, a11yFixHandler, focusState, rootDiv, applyPanelPosition, wirePanelDrag, wireCommentGrowth, window, document, host, pin) => {
 ${sources.join("\n")}
 let pinPanelNode = null;
 let openPinId = pin.id;
@@ -1886,7 +2231,7 @@ const pins = [pin];
 renderPinPanel(pin);
 return pinPanelNode;
 }`, "renderPinPanel") : undefined;
-    const render = (locateStub, pin) => run === undefined ? undefined : run(...baseStubs, locateStub, () => "10×10", () => null, () => null, { current: null }, { current: null }, el("div", {}), () => {}, () => {}, fakeWindow, { body: fakeBody }, fakeHost, pin);
+    const render = (locateStub, pin) => run === undefined ? undefined : run(...baseStubs, locateStub, () => "10×10", () => null, () => null, { current: null }, { current: null }, el("div", {}), () => {}, () => {}, () => {}, fakeWindow, { body: fakeBody }, fakeHost, pin);
     const positivePin = { id: "p1", comment: "", changes: [], textChange: null, selector: "p#lead", tag: "p", stale: false, component: "", rect: { x: 5, y: 6 }, status: "queued" };
     const negativePin = { id: "p1", comment: "", changes: [], textChange: null, selector: "p.gone", tag: "p", stale: true, component: "", rect: { x: 5, y: 6 }, status: "queued" };
     const positivePanel = render(() => leaf, positivePin);
@@ -1920,289 +2265,193 @@ return pinPanelNode;
       panelSource === undefined ? "renderPinPanel missing" : "canvas:drawing guard missing");
   }
 
-  harness.section("client: overlay layout grid");
-  {
-    const geometrySource = extractFunction(overlay, "gridGeometry");
-    const boundsSource = extractObjectLiteral(overlay, "const GRID_BOUNDS = {");
-    const stepperSource = extractFunction(overlay, "openGridStepper");
-    harness.check("overlay: the grid settings dismiss resolves shadow-retargeted events through composedPath",
-      stepperSource !== undefined && stepperSource.includes("composedPath?.()") &&
-      !stepperSource.includes("contains(event.target)"),
-      stepperSource === undefined ? "openGridStepper missing" : "dismiss still keys on event.target");
-    harness.check("overlay: the grid settings panel exposes columns, gutter, margin and fill/outline",
-      stepperSource !== undefined && boundsSource !== undefined &&
-      stepperSource.includes("row(\"gridColumns\", \"columns\")") && stepperSource.includes("row(\"gridGutter\", \"gutter\")") &&
-      stepperSource.includes("row(\"gridMargin\", \"margin\")") && stepperSource.includes("styleButton(\"fill\", \"gridFill\")") &&
-      stepperSource.includes("styleButton(\"outline\", \"gridOutline\")") &&
-      JSON.stringify(boundsSource ? evaluateObjectLiteral(boundsSource, "GRID_BOUNDS") : null) === JSON.stringify({ columns: [1, 24, 1], gutter: [0, 64, 4], margin: [0, 160, 8] }),
-      stepperSource === undefined ? "openGridStepper missing" : "settings rows or bounds drifted");
-    const geometry = geometrySource === undefined ? undefined : evaluateExpression(geometrySource, "gridGeometry");
-    harness.check("overlay: gridGeometry computes the column math exactly from gutter and margin",
-      geometry !== undefined &&
-      geometry(12, 1440, 24, 32).margin === 32 && geometry(12, 1440, 24, 32).gutter === 24 && geometry(12, 1440, 24, 32).columns === 12 &&
-      geometry(12, 1440, 24, 32).columnWidth === (1440 - 64 - 11 * 24) / 12 &&
-      geometry(1, 1440, 24, 32).columnWidth === 1376 && geometry(24, 1440, 24, 32).columnWidth === (1440 - 64 - 23 * 24) / 24 &&
-      geometry(1, 1440, 0, 0).columnWidth === 1440,
-      JSON.stringify({ c12: geometry?.(12, 1440, 24, 32).columnWidth, c1: geometry?.(1, 1440, 24, 32).columnWidth, c24: geometry?.(24, 1440, 24, 32).columnWidth, full: geometry?.(1, 1440, 0, 0).columnWidth }));
-  }
-  {
-    const languageSource = extractFunction(overlay, "applyOverlayLanguage");
-    const updateSource = extractFunction(overlay, "updateToolbar");
-    const gridBtnAt = overlay.indexOf("const gridBtn = el(\"button\", { class: \"tool\", title: t(\"layoutGrid\")");
-    const viewportAt = overlay.indexOf("const viewportBtn = el(\"button\"");
-    const eyeAt = overlay.indexOf("const eyeBtn = el(\"button\"");
-    harness.check("overlay: the layout grid button sits between viewport and eye and tracks gridOn",
-      gridBtnAt > viewportAt && eyeAt > gridBtnAt && overlay.includes("viewportBtn, gridBtn, eyeBtn") &&
-      updateSource !== undefined && updateSource.includes("gridBtn.classList.toggle(\"tool-active\", gridOn)") &&
-      languageSource !== undefined && languageSource.includes("gridBtn.title = t(\"layoutGrid\")"),
-      JSON.stringify({ gridBtnAt, viewportAt, eyeAt, ordered: gridBtnAt > viewportAt && eyeAt > gridBtnAt, activeToggled: updateSource?.includes("gridOn"), retitled: languageSource?.includes("layoutGrid") }));
-  }
-  {
-    const renderSource = extractFunction(overlay, "renderGrid");
-    const geometrySource = extractFunction(overlay, "gridGeometry");
-    const ready = renderSource !== undefined && geometrySource !== undefined;
-    const appended = [];
-    const fixedLayer = { append: (node) => appended.push(node) };
-    const el = (tag, attrs = {}, ...children) => {
-      const node = { tag, props: attrs, children: [], style: {} };
-      for (const kid of children) { if (kid !== null && kid !== undefined) node.children.push(kid); }
-      node.append = (...kids) => { for (const kid of kids) { if (kid !== null && kid !== undefined) node.children.push(kid); } return node; };
-      return node;
-    };
-    const run = ready ? evaluateExpression(`(el, fixedLayer, window) => {
-${geometrySource}
-${renderSource}
-let gridOn = true;
-let gridLayer = null;
-let gridColumns = 4;
-let gridGutter = 24;
-let gridMargin = 32;
-let gridOutline = false;
-return renderGrid;
-}`, "renderGrid") : undefined;
-    const render = run === undefined ? undefined : run(el, fixedLayer, { innerWidth: 1000 });
-    render?.();
-    const layer = appended[0];
-    const bands = layer?.children ?? [];
-    const columnWidth = (1000 - 64 - 3 * 24) / 4;
-    harness.check("overlay: renderGrid builds the exact column bands with computed geometry",
-      render !== undefined && appended.length === 1 && layer.props.class === "lr-grid" && bands.length === 4 &&
-      bands[0].style.left === "32px" && bands[0].style.width === `${columnWidth}px` &&
-      bands[1].style.left === `${32 + columnWidth + 24}px` && bands[3].style.left === `${32 + 3 * (columnWidth + 24)}px` &&
-      bands.every((band) => band.props.class === "lr-grid-band") &&
-      /\.lr-grid \{[^}]*pointer-events: none/.test(overlay),
-      JSON.stringify({ bands: bands.length, first: bands[0]?.style, secondLeft: bands[1]?.style.left, lastLeft: bands[3]?.style.left }));
-  }
-  {
-    const adjustSource = extractFunction(overlay, "gridAdjust");
-    const boundsSource = extractArrowConst(overlay, "GRID_BOUNDS");
-    const run = adjustSource === undefined || boundsSource === undefined ? undefined : evaluateExpression(`(renderGrid) => {
-let gridColumns = 12;
-let gridGutter = 24;
-let gridMargin = 32;
-let gridStepper = null;
-const GRID_BOUNDS = { columns: [1, 24, 1], gutter: [0, 64, 4], margin: [0, 160, 8] };
-${adjustSource}
-return { adjust: gridAdjust, state: () => ({ gridColumns, gridGutter, gridMargin }), set: (key, value) => { if (key === "columns") gridColumns = value; else if (key === "gutter") gridGutter = value; else gridMargin = value; } };
-}`, "gridAdjust");
-    let renders = 0;
-    const sandbox = run === undefined ? undefined : run(() => { renders += 1; });
-    sandbox?.set("columns", 1);
-    sandbox?.adjust("columns", -1);
-    const colMin = sandbox?.state().gridColumns;
-    sandbox?.adjust("columns", 1);
-    const colUp = sandbox?.state().gridColumns;
-    sandbox?.set("columns", 24);
-    sandbox?.adjust("columns", 1);
-    const colMax = sandbox?.state().gridColumns;
-    sandbox?.adjust("gutter", -100);
-    const gutterMin = sandbox?.state().gridGutter;
-    sandbox?.adjust("gutter", 3);
-    const gutterStep = sandbox?.state().gridGutter;
-    sandbox?.adjust("margin", 100);
-    const marginMax = sandbox?.state().gridMargin;
-    sandbox?.adjust("margin", 2);
-    const marginStep = sandbox?.state().gridMargin;
-    harness.check("overlay: gridAdjust clamps columns, gutter and margin through GRID_BOUNDS",
-      sandbox !== undefined && colMin === 1 && colUp === 2 && colMax === 24 && gutterMin === 0 &&
-      gutterStep === 12 && marginMax === 160 && marginStep === 160 && renders === 4,
-      JSON.stringify({ colMin, colUp, colMax, gutterMin, gutterStep, marginMax, marginStep, renders }));
-  }
-  {
-    const setGridSource = extractFunction(overlay, "setGrid");
-    const run = setGridSource === undefined ? undefined : evaluateExpression(`(updateToolbar, renderGrid, closeGridStepper, window) => {
-let gridOn = false;
-let gridLayer = null;
-let gridStepper = null;
-let gridResize = null;
-${setGridSource}
-return { setGrid, state: () => ({ gridOn, gridLayer, gridResize }), setLayer: (value) => { gridLayer = value; } };
-}`, "setGrid");
-    const added = [];
-    const removed = [];
-    const fakeWindow = { addEventListener: (type, handler) => added.push({ type, handler }), removeEventListener: (type, handler) => removed.push({ type, handler }) };
-    let renders = 0;
-    let stepperCloses = 0;
-    const layerStub = { removed: 0, remove() { this.removed += 1; } };
-    const sandbox = run === undefined ? undefined : run(() => {}, () => { renders += 1; }, () => { stepperCloses += 1; }, fakeWindow);
-    sandbox?.setGrid(true);
-    sandbox?.setGrid(true);
-    const afterEnable = { on: sandbox?.state().gridOn, added: added.length, type: added[0]?.type, renders };
-    sandbox?.setLayer(layerStub);
-    sandbox?.setGrid(false);
-    const afterDisable = { on: sandbox?.state().gridOn, removed: removed.length, layerRemoved: layerStub.removed, stepperCloses, sameHandler: removed[0]?.handler === added[0]?.handler, resizeCleared: sandbox?.state().gridResize === null, layerCleared: sandbox?.state().gridLayer === null };
-    sandbox?.setGrid(true);
-    harness.check("overlay: setGrid wires the resize listener on enable and removes layer, stepper and listener on disable",
-      sandbox !== undefined && afterEnable.on === true && afterEnable.added === 1 && afterEnable.type === "resize" && afterEnable.renders === 1 &&
-      afterDisable.on === false && afterDisable.removed === 1 && afterDisable.layerRemoved === 1 && afterDisable.stepperCloses === 1 &&
-      afterDisable.sameHandler === true && afterDisable.resizeCleared === true && afterDisable.layerCleared === true &&
-      added.length === 2,
-      JSON.stringify({ afterEnable, afterDisable, reAdded: added.length, ready: sandbox !== undefined }));
-  }
 
-  harness.section("client: overlay alt distance meter");
+  harness.section("client: overlay ruler");
   {
-    const gapsSource = extractFunction(overlay, "meterGaps");
-    const gaps = gapsSource === undefined ? undefined : evaluateExpression(gapsSource, "meterGaps");
-    const sideA = { left: 0, right: 100, top: 0, bottom: 50 };
-    const sideB = { left: 150, right: 250, top: 0, bottom: 50 };
-    const stackedB = { left: 0, right: 100, top: 80, bottom: 130 };
-    const diagonalB = { left: 150, right: 250, top: 100, bottom: 150 };
-    const overlappingB = { left: 50, right: 150, top: 25, bottom: 75 };
-    harness.check("overlay: meterGaps measures the facing gaps exactly",
-      gaps !== undefined &&
-      gaps(sideA, sideB).horizontal === 50 && gaps(sideA, sideB).vertical === null &&
-      gaps(sideB, sideA).horizontal === 50 && gaps(sideB, sideA).vertical === null &&
-      gaps(sideA, stackedB).horizontal === null && gaps(sideA, stackedB).vertical === 30 &&
-      gaps(sideA, diagonalB).horizontal === 50 && gaps(sideA, diagonalB).vertical === 50 &&
-      gaps(sideA, overlappingB).horizontal === null && gaps(sideA, overlappingB).vertical === null,
-      JSON.stringify({ side: gaps?.(sideA, sideB), stacked: gaps?.(sideA, stackedB), diagonal: gaps?.(sideA, diagonalB), overlapping: gaps?.(sideA, overlappingB) }));
+    const betweenSrc = extractFunction(overlay, "measureBetween");
+    const helpers = ["boxOfRect", "roundPx", "overlapCenter", "guideVertical", "guideHorizontal"].map((name) => extractFunction(overlay, name));
+    const run = betweenSrc === undefined || helpers.some((src) => src === undefined)
+      ? undefined
+      : JSON.parse(evaluateExpression(`() => {
+      ${helpers.join("\n")}
+      ${betweenSrc}
+      const a = { left: 0, top: 0, right: 100, bottom: 50 };
+      const side = measureBetween(a, { left: 150, top: 0, right: 250, bottom: 50 });
+      const stacked = measureBetween(a, { left: 0, top: 80, right: 100, bottom: 130 });
+      const diagonal = measureBetween(a, { left: 150, top: 80, right: 250, bottom: 120 });
+      const nested = measureBetween({ left: 0, top: 0, right: 200, bottom: 100 }, { left: 50, top: 25, right: 120, bottom: 60 });
+      const overlapping = measureBetween({ left: 0, top: 0, right: 100, bottom: 100 }, { left: 50, top: 50, right: 150, bottom: 150 });
+      return JSON.stringify([side, stacked, diagonal, nested.length, overlapping.map((guide) => guide.value)]);
+    }`, "measureBetween")());
+    harness.eq("overlay: measureBetween measures Figma style, with extensions off the overlap",
+      run,
+      [
+        [{ side: "right", value: 50, from: { x: 100, y: 25 }, to: { x: 150, y: 25 } }],
+        [{ side: "bottom", value: 30, from: { x: 50, y: 50 }, to: { x: 50, y: 80 } }],
+        [
+          { side: "bottom", value: 30, from: { x: 50, y: 50 }, to: { x: 50, y: 80 }, extension: { from: { x: 150, y: 80 }, to: { x: 50, y: 80 } } },
+          { side: "right", value: 50, from: { x: 100, y: 25 }, to: { x: 150, y: 25 }, extension: { from: { x: 150, y: 80 }, to: { x: 150, y: 25 } } }
+        ],
+        4,
+        [50, 50, 50, 50]
+      ]);
   }
   {
-    const refSource = extractFunction(overlay, "meterReference");
-    const run = refSource === undefined ? undefined : evaluateExpression(`(adjustPanel, adjustTarget, openPinId, pins, locate) => {
-${refSource}
-return meterReference;
-}`, "meterReference");
-    const adjustEl = { tag: "adjust" };
-    const pinEl = { tag: "pin" };
-    const pin = { id: "p1", selector: "#pin-el" };
-    const withBoth = run === undefined ? undefined : run({ open: true }, adjustEl, "p1", [pin], () => pinEl);
-    const pinOnly = run === undefined ? undefined : run(null, null, "p1", [pin], () => pinEl);
-    const adjustWithoutTarget = run === undefined ? undefined : run({ open: true }, null, "p1", [pin], () => pinEl);
-    const nothing = run === undefined ? undefined : run(null, null, null, [], () => pinEl);
-    const stalePin = run === undefined ? undefined : run(null, null, "pX", [pin], () => pinEl);
-    harness.check("overlay: meterReference prefers the adjust target and falls back to the open pin",
-      run !== undefined && withBoth?.() === adjustEl && pinOnly?.() === pinEl && adjustWithoutTarget?.() === pinEl &&
-      nothing?.() === null && stalePin?.() === null,
-      JSON.stringify({ both: withBoth?.()?.tag, pinOnly: pinOnly?.()?.tag, adjustWithoutTarget: adjustWithoutTarget?.()?.tag, nothing: nothing?.() ?? "null", stale: stalePin?.() ?? "null" }));
+    const pairSrc = extractFunction(overlay, "measurePair");
+    const htmlRoot = { tag: "html" };
+    const run = pairSrc === undefined
+      ? undefined
+      : evaluateExpression(`(document) => {
+let draft = null;
+let rulerAnchor = null;
+let mode = null;
+let measuring = true;
+let rulerHovered = null;
+${pairSrc}
+return {
+  pair: measurePair,
+  set: (patch) => {
+    if ("draft" in patch) draft = patch.draft;
+    if ("rulerAnchor" in patch) rulerAnchor = patch.rulerAnchor;
+    if ("mode" in patch) mode = patch.mode;
+    if ("measuring" in patch) measuring = patch.measuring;
+    if ("rulerHovered" in patch) rulerHovered = patch.rulerHovered;
+  }
+};
+}`, "measurePair")({ documentElement: htmlRoot });
+    const anchorEl = { tag: "anchor", isConnected: true };
+    const otherEl = { tag: "other", isConnected: true };
+    const parentEl = { tag: "parent", isConnected: true };
+    const childEl = { tag: "child", isConnected: true, parentElement: parentEl };
+    const htmlChild = { tag: "deep", isConnected: true, parentElement: htmlRoot };
+    run?.set({ draft: null, rulerAnchor: null, mode: null, measuring: true, rulerHovered: null });
+    run?.set({ rulerAnchor: { element: anchorEl }, rulerHovered: otherEl });
+    const anchorCase = run?.pair();
+    run?.set({ draft: { anchorEl: anchorEl, measuredTo: { element: otherEl } }, rulerAnchor: null, measuring: false });
+    const draftCase = run?.pair();
+    run?.set({ draft: null, rulerAnchor: null, mode: "picking", measuring: true, rulerHovered: childEl });
+    const pickingCase = run?.pair();
+    run?.set({ rulerHovered: htmlChild });
+    const htmlCase = run?.pair();
+    harness.check("overlay: the measured pair is anchor, draft target or the picking parent",
+      run !== undefined &&
+      JSON.stringify(anchorCase) === JSON.stringify([anchorEl, otherEl]) &&
+      JSON.stringify(draftCase) === JSON.stringify([anchorEl, otherEl]) &&
+      JSON.stringify(pickingCase) === JSON.stringify([childEl, parentEl]) &&
+      htmlCase === null,
+      JSON.stringify({ anchorCase, draftCase, pickingCase, htmlCase }));
   }
   {
-    const renderSource = extractFunction(overlay, "renderMeter");
-    const clearSource = extractFunction(overlay, "clearMeter");
-    const gapsSource = extractFunction(overlay, "meterGaps");
-    const ready = renderSource !== undefined && clearSource !== undefined && gapsSource !== undefined;
-    const appended = [];
-    const pending = [];
-    const cancelled = [];
-    const fixedLayer = { append: (node) => appended.push(node) };
-    const el = (tag, attrs = {}, ...children) => {
-      const node = { tag, props: attrs, children: [], style: {} };
-      for (const kid of children) { if (kid !== null && kid !== undefined) node.children.push(kid); }
-      node.append = (...kids) => { for (const kid of kids) { if (kid !== null && kid !== undefined) node.children.push(kid); } return node; };
-      node.remove = () => { node.removed = (node.removed ?? 0) + 1; };
-      return node;
-    };
-    const run = ready ? evaluateExpression(`(el, fixedLayer, requestAnimationFrame, cancelAnimationFrame) => {
-${gapsSource}
-let meterAlt = true;
-let meterRef = null;
-let meterLayer = null;
-let meterRaf = 0;
-${clearSource}
-${renderSource}
-return { render: renderMeter, clear: clearMeter, setRef: (value) => { meterRef = value; }, layer: () => meterLayer, raf: () => meterRaf };
-}`, "renderMeter") : undefined;
-    const sandbox = run === undefined ? undefined : run(el, fixedLayer, (fn) => { pending.push(fn); return 42; }, (handle) => cancelled.push(handle));
-    const refEl = { getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 50, width: 100, height: 50 }) };
-    const targetEl = { getBoundingClientRect: () => ({ left: 150, top: 0, right: 250, bottom: 50, width: 100, height: 50 }) };
-    sandbox?.setRef(refEl);
-    sandbox?.render(targetEl);
-    sandbox?.render(targetEl);
-    const scheduled = pending.length;
-    pending[0]?.();
-    const layer = appended[0];
-    const parts = layer?.children ?? [];
-    sandbox?.clear();
-    const afterClear = { removed: layer?.removed, layer: sandbox?.layer(), raf: sandbox?.raf() };
-    sandbox?.render(targetEl);
-    sandbox?.clear();
-    harness.check("overlay: renderMeter draws the facing gap lines, labels and boxes and clearMeter tears it all down",
-      sandbox !== undefined && scheduled === 1 && sandbox.raf() === 0 && appended.length === 1 &&
-      layer?.props?.class === "lr-meter" && parts.length === 4 &&
-      parts[0].props.class === "lr-meter-line" && parts[0].props.style === "left:100px;top:25px;width:50px;height:0" &&
-      parts[1].props.class === "lr-meter-label" && parts[1].children[0] === "50px" && parts[1].props.style === "left:125px;top:25px" &&
-      parts[2].props.class === "lr-meter-box" && parts[2].props.style === "left:0px;top:0px;width:100px;height:50px" &&
-      parts[3].props.class === "lr-meter-box" && parts[3].props.style === "left:150px;top:0px;width:100px;height:50px" &&
-      afterClear.removed === 1 && afterClear.layer === null && afterClear.raf === 0 &&
-      cancelled.length === 1 && cancelled[0] === 42 && appended.length === 1,
-      JSON.stringify({ scheduled, parts: parts.map((part) => part.props.class), label: parts[1]?.children[0], styles: parts.map((part) => part.props.style), afterClear, cancelled, appended: appended.length }));
-  }
-  {
-    const keydownSource = extractFunction(overlay, "meterAltKeydown");
-    const keyupSource = extractFunction(overlay, "meterAltKeyup");
-    const run = keydownSource === undefined || keyupSource === undefined ? undefined : evaluateExpression(`(meterReference, clearMeter, setHint, t) => {
-let meterAlt = false;
-let meterRef = null;
+    const keydownSource = extractFunction(overlay, "rulerAltKeydown");
+    const keyupSource = extractFunction(overlay, "rulerAltKeyup");
+    const run = keydownSource === undefined || keyupSource === undefined ? undefined : evaluateExpression(`(rulerOn, clearGuides, showHighlight, clearHighlight) => {
+let measuring = false;
+let rulerAnchor = null;
+let rulerToggle = true;
+let mode = null;
+let draft = null;
+let hovered = null;
 ${keydownSource}
 ${keyupSource}
-return { keydown: meterAltKeydown, keyup: meterAltKeyup, state: () => ({ meterAlt, meterRef }) };
-}`, "meterAltKeydown");
+return {
+  keydown: rulerAltKeydown,
+  keyup: rulerAltKeyup,
+  state: () => measuring,
+  set: (patch) => {
+    if ("rulerAnchor" in patch) rulerAnchor = patch.rulerAnchor;
+    if ("mode" in patch) mode = patch.mode;
+    if ("draft" in patch) draft = patch.draft;
+    if ("hovered" in patch) hovered = patch.hovered;
+    if ("rulerToggle" in patch) rulerToggle = patch.rulerToggle;
+  }
+};
+}`, "rulerAltKeydown");
     const mk = (props) => ({ prevented: false, preventDefault() { this.prevented = true; }, ...props });
-    let referenceCalls = 0;
-    let clearCalls = 0;
-    let hints = [];
-    const adjustEl = { tag: "adjust" };
-    const sandbox = run === undefined ? undefined : run(() => { referenceCalls += 1; return adjustEl; }, () => { clearCalls += 1; }, (text) => { hints.push(text); }, (key) => key);
-    const altDown1 = mk({ key: "Alt" });
-    const down1 = sandbox?.keydown(altDown1);
-    const afterFirst = sandbox?.state();
-    const altDown2 = mk({ key: "Alt" });
-    const down2 = sandbox?.keydown(altDown2);
-    const afterSecond = sandbox?.state();
+    let clears = 0;
+    const shown = [];
+    const cleared = [];
+    const sandbox = run === undefined ? undefined : run(() => true, () => { clears += 1; }, (el) => shown.push(el), () => cleared.push(1));
+    const offSandbox = run === undefined ? undefined : run(() => false, () => { clears += 1; }, (el) => shown.push(el), () => cleared.push(1));
+    const target = { tag: "hovered" };
+    const onDown = mk({ key: "Alt" });
+    const downOn = sandbox?.keydown(onDown);
+    const afterDown = sandbox?.state();
     const plainDown = mk({ key: "z" });
     const downPlain = sandbox?.keydown(plainDown);
-    const altUp = mk({ key: "Alt" });
-    const up = sandbox?.keyup(altUp);
-    const afterUp = sandbox?.state();
-    const hintsBefore = hints.length;
-    const nullSandbox = run === undefined ? undefined : run(() => null, () => { clearCalls += 1; }, (text) => { hints.push(text); }, (key) => key);
-    const nullDown = mk({ key: "Alt" });
-    nullSandbox?.keydown(nullDown);
-    const hintsAfterNull = hints.length;
-    harness.check("overlay: alt keydown arms the meter once and keyup disarms it",
-      sandbox !== undefined && down1 === true && altDown1.prevented === true && afterFirst.meterAlt === true &&
-      afterFirst.meterRef === adjustEl && referenceCalls === 1 &&
-      down2 === true && afterSecond.meterAlt === true && referenceCalls === 1 &&
+    const offDown = mk({ key: "Alt" });
+    offSandbox?.keydown(offDown);
+    const offState = offSandbox?.state();
+    const up = sandbox?.keyup(mk({ key: "Alt" }));
+    harness.check("overlay: alt arms measuring and only prevents default with the ruler on",
+      sandbox !== undefined && downOn === true && onDown.prevented === true && afterDown === true &&
       downPlain === false && plainDown.prevented === false &&
-      up === true && altUp.prevented === true && afterUp.meterAlt === false && clearCalls === 1 &&
-      nullSandbox !== undefined && nullDown.prevented === true && hintsBefore === 0 && hintsAfterNull === 1 &&
-      hints[0] === "distanceMeter" && nullSandbox.state().meterAlt === true && nullSandbox.state().meterRef === null &&
-      overlay.includes("if (meterAltKeydown(event)) return;") &&
-      overlay.indexOf("if (meterAltKeydown(event)) return;") < overlay.indexOf("if (tag === \"INPUT\"") &&
-      /document\.addEventListener\(\s*"keyup"/.test(overlay) && overlay.includes("meterAltKeyup(event);"),
-      JSON.stringify({ down1, down2, downPlain, up, referenceCalls, clearCalls, hints, prevented: [altDown1.prevented, altDown2.prevented, plainDown.prevented, altUp.prevented] }));
+      offDown.prevented === false && offState === true &&
+      up === true && sandbox.state() === false && clears === 1,
+      JSON.stringify({ downOn, downPlain, up, clears }));
+    sandbox?.set({ hovered: target, mode: "picking" });
+    const shownBaseline = shown.length;
+    const clearedBaseline = cleared.length;
+    sandbox?.keydown(mk({ key: "Alt" }));
+    const rulingShown = shown.length === shownBaseline + 1 && shown[shown.length - 1] === target;
+    sandbox?.set({ rulerAnchor: { element: target } });
+    sandbox?.keydown(mk({ key: "Alt" }));
+    const anchoredCleared = cleared.length === clearedBaseline + 1;
+    sandbox?.keyup(mk({ key: "Alt" }));
+    const anchorUpQuiet = cleared.length === clearedBaseline + 1;
+    sandbox?.set({ rulerAnchor: null, mode: null });
+    sandbox?.keyup(mk({ key: "Alt" }));
+    const idleUpCleared = cleared.length === clearedBaseline + 2;
+    harness.check("overlay: alt press and release refresh the highlight like tencil's signals do",
+      sandbox !== undefined && rulingShown && anchoredCleared && anchorUpQuiet && idleUpCleared,
+      JSON.stringify({ rulingShown, anchoredCleared, anchorUpQuiet, idleUpCleared, shown: shown.length, cleared: cleared.length }));
+    const toggleBody = extractFunction(overlay, "toggleRuler") ?? "";
+    const switchBody = extractFunction(overlay, "writeSwitchValue") ?? "";
+    harness.check("overlay: the ruler toggle persists the session switch and clears the anchor",
+      toggleBody.includes('writeSwitchValue("lr-ruler"') && switchBody.includes("sessionStorage.setItem") &&
+      toggleBody.includes("rulerAnchor = null") && toggleBody.includes("clearGuides()"),
+      "toggleRuler body missing");
+    harness.check("overlay: the toolbar carries the ruler toggle with the struck through off state",
+      overlay.includes('rulerBtn.classList.toggle("tool-off", !rulerToggle)') && overlay.includes("ICONS.rulerOff") && overlay.includes('"aria-pressed", String(rulerToggle)'),
+      "toolbar ruler wiring missing");
+    harness.check("overlay: the toolbar carries the ruler right after the comment button without the layout grid",
+      overlay.includes("commentBtn, rulerBtn, pendingSpan") && !overlay.includes("gridBtn"),
+      "toolbar order drifted");
   }
   {
+    const guidesBody = extractFunction(overlay, "renderGuides") ?? "";
+    harness.check("overlay: renderGuides draws the measure boxes, guides, extensions and values",
+      guidesBody.includes("measure-box") && guidesBody.includes("measure-target") && guidesBody.includes("guide-extension") && guidesBody.includes("guide-value") && guidesBody.includes("measureBetween("),
+      "renderGuides body missing");
     const mousemoveAt = overlay.indexOf("\"mousemove\"");
-    const span = mousemoveAt === -1 ? "" : overlay.slice(mousemoveAt, mousemoveAt + 900);
+    const span = mousemoveAt === -1 ? "" : overlay.slice(mousemoveAt, mousemoveAt + 1200);
     const inHostAt = span.indexOf("const inHost = event.composedPath()");
-    const meterAt = span.indexOf("if (meterAlt && meterRef !== null && !inHost)");
-    const modeAt = span.indexOf("(mode === null && !groupMode) || draft !== null");
-    harness.check("overlay: the meter mousemove branch runs before the mode gate and skips host-shadow events",
-      span !== "" && inHostAt !== -1 && meterAt > inHostAt && modeAt > meterAt &&
-      span.includes("renderMeter(event.target instanceof Element ? event.target : null)"),
-      JSON.stringify({ inHostAt, meterAt, modeAt }));
+    const measureAt = span.indexOf("if (measuring && rulerOn()) {");
+    const modeAt = span.indexOf("const ruling = measuring && rulerAnchor === null && draft === null;");
+    harness.check("overlay: the ruler mousemove branch runs before the mode gate and skips host-shadow events",
+      span !== "" && inHostAt !== -1 && measureAt > inHostAt && modeAt > measureAt &&
+      span.includes("renderGuides(measureTarget);"),
+      JSON.stringify({ inHostAt, measureAt, modeAt }));
+    harness.check("overlay: an alt pick while picking measures against the parent",
+      overlay.includes("measureParent ? { element: parent, parent: true } : undefined"),
+      "pick parent wiring missing");
+    harness.check("overlay: a measure click on the open draft toggles the spacing target",
+      overlay.includes("draft.measuredTo = target === draft.anchorEl ? null : { element: target, label: quickLabel(target), parent: false };"),
+      "measuredTo toggle missing");
+    harness.check("overlay: the comment hotkey opens a draft on the ruler anchor",
+      overlay.includes("openDraft(anchor.element, { clientX: rect.left + anchor.offsets.ox, clientY: rect.top + anchor.offsets.oy }"),
+      "anchor comment wiring missing");
+    harness.check("overlay: spacing rides the submitted pin when the ruler measured a target",
+      overlay.includes("const spacing = spacingForDraft();") && overlay.includes("if (spacing !== null) pin.spacing = spacing;") && overlay.includes("spacing: p.spacing ?? null"),
+      "submit spacing wiring missing");
+    harness.check("overlay: the composer chip shows and drops the measured spacing",
+      overlay.includes("composer-measure-label") && overlay.includes("composer-measure-target") && overlay.includes("syncMeasuredChip();"),
+      "chip wiring missing");
+    const rulerKeys = template.includes('"rulerOnTitle": "Ruler on: hold Alt to measure"') && template.includes('"rulerOnTitle": "Régua ligada: segure Alt para medir"')
+      && template.includes('"rulerOnTitle": "标尺已开启：按住 Alt 测量"') && template.includes('"rulerOnTitle": "Линейка включена: удерживайте Alt для измерения"')
+      && template.includes('"rulerAnchorHint"') && template.includes('"rulerMeasureSuffix"') && template.includes('"rulerParent"');
+    harness.check("overlay: the ruler copy is translated in the four inline tables", rulerKeys, "ruler keys missing");
+    harness.includes("overlay: the guides and measure boxes are styled", overlay, ".measure-box");
+    harness.includes("overlay: the guide values are styled", overlay, ".guide-value");
   }
   {
     const scheduleSource = extractFunction(overlay, "scheduleHighlight");
@@ -2213,6 +2462,7 @@ return { keydown: meterAltKeydown, keyup: meterAltKeyup, state: () => ({ meterAl
     const run = scheduleSource === undefined || clearSource === undefined ? undefined : evaluateExpression(`(requestAnimationFrame, cancelAnimationFrame) => {
 let highlightEl = null;
 let highlightLabel = null;
+let bandsLayer = null;
 let hovered = null;
 let hoverRaf = null;
 let hoverPendingTarget = null;
@@ -3313,6 +3563,7 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
         ],
         groupComposerNode: { querySelector: () => ({ value: "One comment for all three" }) },
         viewportPresetWidth: null,
+        captureViewport: () => ({ w: 1280, h: 800, scrollX: 0, scrollY: 0 }),
         crypto: { randomUUID: () => "uuid" },
         savePins: () => {},
         setGroupMode: () => {},
@@ -3339,6 +3590,9 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
       harness.check("overlay: the group comment is copied to every member",
         comments.length === 3 && comments.every((text) => text === "One comment for all three"),
         JSON.stringify(comments));
+      harness.check("overlay: group member pins carry the capture viewport",
+        created.every((pin) => pin.viewport !== null && typeof pin.viewport === "object" && pin.viewport.w === 1280 && pin.viewport.scrollY === 0),
+        JSON.stringify(created.map((pin) => pin.viewport)));
       harness.check("overlay: each group member captures its own crop",
         created.every((pin) => typeof pin.shot === "string" && pin.shot !== "") &&
         new Set(created.map((pin) => pin.shot)).size === 3 &&
@@ -3522,7 +3776,7 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
     // One key arms one mode: the mode checks are chained, not independent.
     const chained = handler.match(/hotkeyMatches\(event, hotkey(Comment|Adjust|Draw|HidePins)\)/g) ?? [];
     harness.eq("the mode hotkeys are checked in a chain", chained.length, 4);
-    harness.check("one key arms one mode", (handler.match(/\belse if\b/g) ?? []).length === 3, handler.slice(0, 120));
+    harness.check("one key arms one mode", (handler.match(/else if \(hotkeyMatches\(/g) ?? []).length === 4, handler.slice(0, 120));
     harness.check("overlay: the keydown chain arms the hide-pins toggle", handler.includes("hotkeyMatches(event, hotkeyHidePins)") && handler.includes("setHidden(!hidden)"), handler.slice(-160));
     harness.check("the handler does not compare the key on its own", !/event\.key === key(Comment|Adjust|Draw)/.test(overlaySource), "a raw event.key comparison would ignore the modifiers");
 
@@ -4747,7 +5001,7 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
     const postSource = extractFunction(overlay, "postSnapshot") ?? "";
     const guardAt = overlay.indexOf('if (tag === "INPUT" || tag === "TEXTAREA" || from?.isContentEditable === true) return;');
     const keydownAt = guardAt === -1 ? -1 : overlay.lastIndexOf('"keydown"', guardAt);
-    const listenerSpan = keydownAt === -1 ? "" : overlay.slice(keydownAt, keydownAt + 3000);
+    const listenerSpan = keydownAt === -1 ? "" : overlay.slice(keydownAt, keydownAt + 4200);
 
     harness.check("overlay: pushToast appends exactly one toast item to the container it is handed", (() => {
       const pushRun = extractFunction(overlay, "pushToast") === undefined ? undefined : evaluateExpression(`(container, text, ms, makeItem, t, setTimeout) => {\n${extractFunction(overlay, "pushToast")}\nreturn pushToast(container, text, ms, makeItem);\n}`, "pushToast");
@@ -4835,19 +5089,19 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
       harness.check("overlay: the bubble-close branch precedes the audit and draft branches", bubbleIdx !== -1 && draftIdx !== -1 && bubbleIdx < auditIdx && auditIdx < draftIdx, JSON.stringify({ bubbleIdx, auditIdx, draftIdx }));
     }
     {
-      const dispatch = exitSource === "" || escapeSource === "" ? undefined : evaluateExpression(`(focusState, focusSpotlightNode, focusHintNode, focusRepositionTimer, clearTimeout, drawMode, groupMode, adjustPanel, openPinId, pinPanelNode, auditPanelNode, draft, mode, a11yFixHandler, toggleDraw, setGroupMode, closeAdjustPanel, closeAuditPanel, discardDraft, setMode, gridStepper, closeGridStepper, resetMeter) => {
+      const dispatch = exitSource === "" || escapeSource === "" ? undefined : evaluateExpression(`(focusState, focusSpotlightNode, focusHintNode, focusRepositionTimer, clearTimeout, drawMode, groupMode, adjustPanel, openPinId, pinPanelNode, auditPanelNode, draft, mode, a11yFixHandler, toggleDraw, setGroupMode, closeAdjustPanel, closeAuditPanel, discardDraft, setMode, clearGuides) => {
 ${exitSource}
 ${escapeSource}
 return { handleEscape, state: () => ({ focusState, openPinId, pinPanelNode, a11yFixHandler }) };
 }`, "handleEscape");
       const noops = [() => {}, () => {}, () => {}, () => {}, () => {}, () => {}];
-      const runFocus = dispatch === undefined ? undefined : dispatch({ current: { selector: "#x" } }, null, null, null, () => {}, false, false, null, null, null, null, null, null, { current: null }, ...noops, null, () => {}, () => {});
+      const runFocus = dispatch === undefined ? undefined : dispatch({ current: { selector: "#x" } }, null, null, null, () => {}, false, false, null, null, null, null, null, null, { current: null }, ...noops, () => {});
       const consumed = runFocus === undefined ? undefined : runFocus.handleEscape({ key: "Escape" });
       harness.check("overlay: Escape under focus mode exits focus and is consumed",
         consumed === true && runFocus !== undefined && runFocus.state().focusState.current === null,
         JSON.stringify({ consumed, focus: runFocus?.state().focusState.current }));
       const bubbleNode = fakeNode();
-      const runBubble = dispatch === undefined ? undefined : dispatch({ current: null }, null, null, null, () => {}, false, false, null, "pin-1", bubbleNode, null, null, null, { current: { ensurePin: () => {} } }, ...noops, null, () => {}, () => {});
+      const runBubble = dispatch === undefined ? undefined : dispatch({ current: null }, null, null, null, () => {}, false, false, null, "pin-1", bubbleNode, null, null, null, { current: { ensurePin: () => {} } }, ...noops, () => {});
       const consumedBubble = runBubble === undefined ? undefined : runBubble.handleEscape({ key: "Escape" });
       harness.check("overlay: Escape with the bubble open closes it and is consumed",
         consumedBubble === true && runBubble !== undefined && runBubble.state().openPinId === null && bubbleNode.removed === true && runBubble.state().a11yFixHandler.current === null,
@@ -5078,13 +5332,20 @@ return { focusState, timer: focusRepositionTimer };
     }
 
     {
-      const buildFn = extractFunction(overlay, "buildDuplicatePin") === undefined ? undefined : evaluateExpression(extractFunction(overlay, "buildDuplicatePin"), "buildDuplicatePin");
+      const buildSrc = extractFunction(overlay, "buildDuplicatePin");
+      const buildFn = buildSrc === undefined ? undefined : evaluateExpression(`(captureViewport) => {
+${buildSrc}
+return buildDuplicatePin;
+}`, "buildDuplicatePin")(() => ({ w: 1280, h: 800, scrollX: 0, scrollY: 0 }));
       const source = { id: "src-1", comment: "Align this", changes: [{ prop: "color", before: "#000000", after: "#111111" }, { prop: "font-size", before: "16px", after: "18px" }], pageUrl: "http://page/", selector: "#old", tag: "h1", rect: { x: 0, y: 0, w: 10, h: 10 }, shot: "old-shot" };
       const target = { selector: "#new", tag: "p", role: "button", label: "New label", text: "Body", component: "Card", rect: { x: 1, y: 2, w: 30, h: 40 }, offsets: { ox: 5, oy: 6 } };
       const readBeforeCalls = [];
       const readBefore = (prop) => { readBeforeCalls.push(prop); return prop === "color" ? "#ffffff" : "14px"; };
       const dup = buildFn === undefined ? undefined : buildFn(source, target, "new-id", readBefore);
       harness.check("overlay: the duplicate carries the injected fresh id", dup !== undefined && dup.id === "new-id" && dup.id !== source.id, JSON.stringify({ id: dup?.id }));
+      harness.check("overlay: the duplicate stamps its own capture viewport",
+        dup !== undefined && dup.viewport !== null && typeof dup.viewport === "object" && dup.viewport.w === 1280 && dup.viewport.scrollY === 0,
+        JSON.stringify(dup?.viewport ?? null));
       harness.check("overlay: the duplicate takes its own descriptor from the new element",
         dup !== undefined && dup.selector === "#new" && dup.tag === "p" && dup.label === "New label" && dup.component === "Card" &&
         JSON.stringify(dup.rect) === JSON.stringify(target.rect) && JSON.stringify(dup.offsets) === JSON.stringify(target.offsets),
@@ -5110,7 +5371,7 @@ return { focusState, timer: focusRepositionTimer };
         return dupSpan.includes('setMode("picking")') && dupSpan.includes('t("duplicateHint")');
       })(), "the duplicate must reuse setMode(\"picking\")");
       harness.check("overlay: the duplicate produces the standard pin shape and never the canvas shape",
-        dup !== undefined && JSON.stringify(Object.keys(dup).sort()) === JSON.stringify(["changes", "comment", "component", "id", "label", "offsets", "pageUrl", "rect", "role", "selector", "shot", "status", "tag", "text"]) &&
+        dup !== undefined && JSON.stringify(Object.keys(dup).sort()) === JSON.stringify(["changes", "comment", "component", "id", "label", "offsets", "pageUrl", "rect", "role", "selector", "shot", "status", "tag", "text", "viewport"]) &&
         dup.offsets !== null && overlay.includes('selector: "canvas:drawing"') && !(extractFunction(overlay, "buildDuplicatePin") ?? "").includes("canvas"),
         JSON.stringify(Object.keys(dup ?? {}).sort()));
       harness.check("overlay: the duplicate flag is spent before the branch does any work",
@@ -5169,10 +5430,10 @@ return { focusState, timer: focusRepositionTimer };
       "the pinned pollStatus shape drifted");
     {
       const handler = /if \(hotkeyMatches\(event, hotkeyComment\)\)[\s\S]*?else if \(hotkeyMatches\(event, hotkeyHidePins\)\)[^\n]*/.exec(overlay)?.[0] ?? "";
-      const chain = handler.match(/hotkeyMatches\(event, hotkey(Comment|Adjust|Draw|HidePins)\)/gu) ?? [];
-      harness.check("overlay: the keydown hotkey chain keeps its four matches and three else-if arms",
-        chain.length === 4 && (handler.match(/\belse if\b/gu) ?? []).length === 3 && handler.includes("setHidden(!hidden)"),
-        JSON.stringify({ matches: chain.length, arms: (handler.match(/\belse if\b/gu) ?? []).length }));
+      const chain = handler.match(/hotkeyMatches\(event, hotkey(Comment|Adjust|Draw|Ruler|HidePins)\)/gu) ?? [];
+      harness.check("overlay: the keydown hotkey chain keeps its five matches and four else-if arms",
+        chain.length === 5 && (handler.match(/else if \(hotkeyMatches\(/gu) ?? []).length === 4 && handler.includes("setHidden(!hidden)"),
+        JSON.stringify({ matches: chain.length, arms: (handler.match(/else if \(hotkeyMatches\(/gu) ?? []).length }));
     }
     harness.check("overlay: the keydown handler never compares the hotkey key on its own", !/event\.key === key(Comment|Adjust|Draw)/u.test(overlay), "a raw event.key comparison would ignore the modifiers");
     harness.check("overlay: the inspector undo shortcut ordering is unchanged", (() => {
