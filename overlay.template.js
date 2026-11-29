@@ -3477,6 +3477,12 @@
     },
     true
   );
+  // Windows hands focus to the menu bar when Alt is released; the keyup never
+  // reaches the page and measuring would stay armed forever.
+  window.addEventListener("blur", () => {
+    measuring = false;
+    clearGuides();
+  });
 
   function setMode(next) {
     mode = mode === next ? null : next;
@@ -7128,7 +7134,7 @@
   }
 
   function closePanels() {
-    resetMeter();
+    clearGuides();
     pinPanelNode?.remove();
     pinPanelNode = null;
     a11yFixHandler.current = null;

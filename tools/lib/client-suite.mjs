@@ -2419,6 +2419,20 @@ return {
     harness.check("overlay: the toolbar carries the ruler right after the comment button without the layout grid",
       overlay.includes("commentBtn, rulerBtn, pendingSpan") && !overlay.includes("gridBtn"),
       "toolbar order drifted");
+    {
+      const closeSource = extractFunction(overlay, "closePanels");
+      let cleared = 0; let exited = 0; let auditClosed = 0; let adjustClosed = 0;
+      const run = closeSource === undefined || closeSource.includes("resetMeter") ? undefined : evaluateExpression(`(clearGuides, exitFocusMode, closeAuditPanel, closeAdjustPanel, a11yFixHandler) => {
+let pinPanelNode = { removed: false, remove() { this.removed = true; } };
+let adjustPanel = { open: true };
+${closeSource}
+return { panel: pinPanelNode, run: () => closePanels() };
+}`, "closePanels")(() => { cleared += 1; }, () => { exited += 1; }, () => { auditClosed += 1; }, (force) => { adjustClosed += 1; }, { current: null });
+      run?.run();
+      harness.check("overlay: closePanels runs without the deleted meter symbols and clears every panel",
+        run !== undefined && cleared === 1 && exited === 1 && auditClosed === 1 && adjustClosed === 1 && run.panel.removed === true,
+        JSON.stringify({ cleared, exited, auditClosed, adjustClosed, removed: run?.panel?.removed }));
+    }
   }
   {
     const guidesBody = extractFunction(overlay, "renderGuides") ?? "";
