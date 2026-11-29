@@ -2401,6 +2401,7 @@
       if (k === "class") node.className = v;
       else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
       else if (k === "html") node.innerHTML = v;
+      else if (k === "style" && v !== null && typeof v === "object") Object.assign(node.style, v);
       else node.setAttribute(k, v);
     }
     for (const child of children) {
@@ -2834,7 +2835,7 @@
     return { transform: `translate(${box.left}px, ${box.top}px)`, width: `${box.right - box.left}px`, height: `${box.bottom - box.top}px` };
   }
   function centerAt(box) {
-    return `translate(${(box.left + box.right) / 2}px, ${(box.top + box.bottom) / 2}px) translate(-50%, -50%)`;
+    return { transform: `translate(${(box.left + box.right) / 2}px, ${(box.top + box.bottom) / 2}px) translate(-50%, -50%)` };
   }
   function guideBox(guide) {
     return {
