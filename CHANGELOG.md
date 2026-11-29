@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- **The layout grid makes way for the ruler.** The toolbar button, the column bands and the columns/gutter/margin settings panel shipped in v1.6.0 are removed from the overlay and the code; the Tencil ruler (below) takes the toolbar slot right after the comment button, matching Tencil's toolbar.
+- **The layout grid makes way for the ruler.** The toolbar button, the column bands and the columns/gutter/margin settings panel shipped in v1.6.0 are removed from the overlay and the code; the Tencil ruler (below) takes the toolbar slot right after the comment button, matching Tencil's toolbar. ([`3a9bde7`](https://github.com/klaus-2/dsh-redline/commit/3a9bde7))
 
 ### Added
 
