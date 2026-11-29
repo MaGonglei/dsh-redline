@@ -2823,7 +2823,7 @@
       if (measuring && rulerHovered !== null && rulerHovered !== rulerAnchor.element) return [rulerAnchor.element, rulerHovered];
       return null;
     }
-    if (mode === "picking" && measuring && rulerHovered !== null) {
+    if (draft === null && rulerAnchor === null && measuring && rulerHovered !== null) {
       const parent = rulerHovered.parentElement;
       if (parent === null || parent === document.documentElement) return null;
       return [rulerHovered, parent];
@@ -3135,7 +3135,8 @@
       const pending = hoverPendingTarget;
       hoverPendingTarget = null;
       if (pending === null) return;
-      if ((mode === null && !groupMode) || draft !== null) return;
+      const ruling = measuring && rulerAnchor === null && draft === null;
+      if ((mode === null && !groupMode && !ruling) || draft !== null) return;
       showHighlight(pending);
     });
   }

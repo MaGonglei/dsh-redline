@@ -2333,11 +2333,14 @@ return {
     const pickingCase = run?.pair();
     run?.set({ rulerHovered: htmlChild });
     const htmlCase = run?.pair();
-    harness.check("overlay: the measured pair is anchor, draft target or the picking parent",
+    run?.set({ mode: null, rulerHovered: childEl });
+    const idleCase = run?.pair();
+    harness.check("overlay: the measured pair is anchor, draft target or the ruling parent in any mode",
       run !== undefined &&
       JSON.stringify(anchorCase) === JSON.stringify([anchorEl, otherEl]) &&
       JSON.stringify(draftCase) === JSON.stringify([anchorEl, otherEl]) &&
       JSON.stringify(pickingCase) === JSON.stringify([childEl, parentEl]) &&
+      JSON.stringify(idleCase) === JSON.stringify([childEl, parentEl]) &&
       htmlCase === null,
       JSON.stringify({ anchorCase, draftCase, pickingCase, htmlCase }));
   }
@@ -2469,11 +2472,13 @@ let hoverPendingTarget = null;
 let mode = "picking";
 let groupMode = false;
 let draft = null;
+let measuring = false;
+let rulerAnchor = null;
 let showCalls = [];
 function showHighlight(target) { showCalls.push(target); }
 ${clearSource}
 ${scheduleSource}
-return { schedule: scheduleHighlight, clear: clearHighlight, calls: () => showCalls, raf: () => hoverRaf, pendingTarget: () => hoverPendingTarget, setMode: (value) => { mode = value; } };
+return { schedule: scheduleHighlight, clear: clearHighlight, calls: () => showCalls, raf: () => hoverRaf, pendingTarget: () => hoverPendingTarget, setMode: (value) => { mode = value; }, setMeasure: (value) => { measuring = value; } };
 }`, "scheduleHighlight");
     const sandbox = run === undefined ? undefined : run((fn) => { pending.push(fn); return ++rafHandle; }, (handle) => cancelled.push(handle));
     const first = { tag: "a" };
@@ -2494,12 +2499,19 @@ return { schedule: scheduleHighlight, clear: clearHighlight, calls: () => showCa
     sandbox?.schedule(first);
     pending[2]?.();
     const gatedCalls = sandbox?.calls().length;
+    sandbox?.setMeasure(true);
+    sandbox?.schedule(first);
+    pending[3]?.();
+    const rulingCalls = sandbox?.calls().length;
     harness.check("overlay: the picker highlight is scheduled once per frame with the latest target and clear cancels the pending frame",
       sandbox !== undefined && burstFrames === 1 && burstCalls === 0 &&
       afterFrame.calls === 1 && afterFrame.latest === "a" && afterFrame.raf === null &&
       cleared.cancelled === 1 && cleared.handle === 2 && cleared.pendingTarget === null && cleared.raf === null &&
-      afterStaleFrame === 1 && gatedCalls === 1,
-      JSON.stringify({ burstFrames, burstCalls, afterFrame, cleared, afterStaleFrame, gatedCalls }));
+      afterStaleFrame === 1 && gatedCalls === 1 && rulingCalls === 2,
+      JSON.stringify({ burstFrames, burstCalls, afterFrame, cleared, afterStaleFrame, gatedCalls, rulingCalls }));
+    harness.check("overlay: idle alt-measuring rules in the ruling highlight the way tencil does",
+      sandbox !== undefined && gatedCalls === 1 && rulingCalls === 2,
+      JSON.stringify({ gatedCalls, rulingCalls }));
     const mousemoveAt = overlay.indexOf("\"mousemove\"");
     const pickerSpan = mousemoveAt === -1 ? "" : overlay.slice(mousemoveAt, mousemoveAt + 900);
     harness.check("overlay: the picker mousemove branch schedules the highlight instead of painting it inline",
