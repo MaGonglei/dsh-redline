@@ -426,7 +426,6 @@ kbd {
   font: 500 10px/16px ui-monospace, SFMono-Regular, Menlo, monospace;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-
 .lr-a11y { display: grid; gap: 3px; padding: 6px 8px; border-radius: 8px; background: var(--n-100); }
 .lr-a11y-title { color: var(--n-500); font-size: 11px; font-weight: 600; }
 .lr-a11y-row { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--n-600); }
@@ -989,6 +988,30 @@ kbd {
 .divider:focus-visible::before { background: var(--accent); }
 [data-dragging] .divider { cursor: grabbing; }
 [data-dragging] .divider::before { background: rgba(255, 255, 255, 0.35); }
+.toolbar-wrap[data-hidden] { gap: 0; }
+.toolbar-wrap[data-hidden] .toolbar { display: none; }
+.toolbar-wrap[data-hidden] .toolbar-hint { display: none !important; }
+.toolbar-grip {
+  pointer-events: auto;
+  display: none; align-items: center; justify-content: center;
+  width: 44px; height: 28px; padding: 0;
+  border-radius: 999px;
+  background: rgba(17, 17, 19, 0.92);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 12px 32px -8px rgba(0, 0, 0, 0.5);
+  color: rgba(255, 255, 255, 0.62);
+  cursor: grab; touch-action: none;
+}
+.toolbar-wrap[data-hidden] .toolbar-grip { display: inline-flex; }
+.toolbar-grip::before {
+  content: ""; width: 24px; height: 2px; border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  transition: background-color 150ms ease;
+}
+.toolbar-grip:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent), 0 12px 32px -8px rgba(0, 0, 0, 0.5); }
+.toolbar-grip:focus-visible::before { background: var(--accent); }
+.toolbar-wrap[data-dragging] .toolbar-grip { cursor: grabbing; }
+.toolbar-wrap[data-dragging] .toolbar-grip::before { background: rgba(255, 255, 255, 0.5); }
 .tool {
   position: relative; height: 32px; min-width: 32px; padding: 0 9px;
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -1051,6 +1074,8 @@ kbd {
   .tool:not(.tool-active):hover { background: rgba(255, 255, 255, 0.08); color: white; }
   .icon-button:hover { background: var(--n-100); color: var(--n-950); }
   .divider:hover::before { background: rgba(255, 255, 255, 0.35); }
+  .toolbar-grip:hover { color: white; }
+  .toolbar-grip:hover::before { background: rgba(255, 255, 255, 0.5); }
   .toggle:hover, .stop:hover { background: var(--n-100); }
   .inbox-item:hover { background: var(--n-100); }
   .project-picker-option:hover { background: rgba(255, 255, 255, 0.08); }

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The main toolbar docks where you drag it.** The divider handle now drags the toolbar to any of the six dock positions (bottom/top × left/center/right, picked by the pointer's viewport quadrant), a plain click cycles through them, a double-click resets to bottom-center, and the position is remembered for the page session and in the settings file. ([#7](https://github.com/klaus-2/dsh-redline/issues/7))
+
+- **The main toolbar can get out of the way.** A hide control on the toolbar collapses it into a small grip marker that a click or drag restores (the drag docks it like the divider), the settings panel gains "Toolbar position" and "Hide main toolbar" controls, and the divider, status and hide tooltips are no longer hardcoded Portuguese — every toolbar string is translated in the four languages. ([#7](https://github.com/klaus-2/dsh-redline/issues/7))
+
 ## [1.11.0] - 2026-11-29
 
 ### Removed

@@ -11,16 +11,13 @@
     } catch {}
     return null;
   })();
-  // The page can rewrite window.__LR__ before this script runs, so the host it names is not
-  // trusted: the overlay is served from the same loopback as the host it talks to, and that
-  // origin is the one that counts. A page that points elsewhere gets nothing loaded from it.
+
   const API_BASE = (() => {
     if (scriptOrigin !== null) return scriptOrigin;
     const named = window.__LR__ && typeof window.__LR__.apiBase === "string" ? window.__LR__.apiBase : "";
     return named || window.location.origin;
   })();
-  // The page never holds the instance secret. Every privileged call goes
-  // through the bridge, which the host answers from its own context.
+
   const BRIDGE = (() => { try { return window.__LR_BRIDGE__ ?? null; } catch { return null; } })();
   const bridgeSend = async (type, payload) => {
     if (BRIDGE === null || typeof BRIDGE.send !== "function") throw new Error("the Redline bridge is not available in this page");
@@ -43,7 +40,6 @@
 
   const TENCIL_CSS = "__TENCIL_CSS__";
 
-
   const Icon = (size, ...paths) =>
     `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths.join("")}</svg>`;
   const ICONS = {
@@ -60,10 +56,13 @@
     sliders: Icon(16, '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/>', '<path d="M1 14h6M9 8h6M17 16h6"/>'),
     group: Icon(16, '<rect x="3" y="3" width="7" height="7" rx="1.5"/>', '<rect x="14" y="3" width="7" height="7" rx="1.5"/>', '<rect x="3" y="14" width="7" height="7" rx="1.5"/>', '<path d="M17.5 14v7M14 17.5h7"/>'),
     mic: Icon(14, '<rect x="9" y="2" width="6" height="12" rx="3"/>', '<path d="M5 11a7 7 0 0 0 14 0"/>', '<path d="M12 18v4"/>'),
-    code: Icon(12, '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>')
+    code: Icon(12, '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>'),
+    chevronLeft: Icon(16, '<path d="m15 18-6-6 6-6"/>'),
+    chevronRight: Icon(16, '<path d="m9 18 6-6-6-6"/>'),
+    chevronDown: Icon(16, '<path d="m6 9 6 6 6-6"/>'),
+    chevronUp: Icon(16, '<path d="m18 15-6-6-6 6"/>')
   };
   const ICON_MARKUP = new Set(Object.values(ICONS));
-
 
   let pins = loadPins();
   const UI_LOCALES = {
@@ -191,6 +190,15 @@
       "auditPartial": "Partial results; the audit was interrupted",
       "eyeTitle": "Show/hide pins",
       "statusTitle": "Live Review active",
+      "toolbarMoveTitle": "Move toolbar (drag or click to dock · double-click to reset)",
+      "toolbarMoveAria": "Move toolbar",
+      "toolbarHiddenTitle": "Show toolbar",
+      "toolbarHideTitle": "Hide toolbar",
+      "toolbarDockedToast": "Toolbar docked {position}",
+      "toolbarDock": "Toolbar position",
+      "toolbarDockDesc": "Where the main toolbar docks",
+      "toolbarHide": "Hide the main toolbar",
+      "toolbarHideDesc": "Collapse the toolbar into a small grip",
       "pendingTitle": "Annotations waiting for your next prompt in the chat",
       "pendingCount": "{n} pending",
       "restoredPins": "Redline: {n} pin(s) restored",
@@ -456,6 +464,15 @@
       "auditPartial": "Resultado parcial; a auditoria foi interrompida",
       "eyeTitle": "Mostrar/ocultar pins",
       "statusTitle": "Live Review ativo",
+      "toolbarMoveTitle": "Mover a barra (arraste ou clique para ancorar · duplo clique para restaurar)",
+      "toolbarMoveAria": "Mover a barra",
+      "toolbarHiddenTitle": "Mostrar a barra",
+      "toolbarHideTitle": "Ocultar a barra",
+      "toolbarDockedToast": "Barra ancorada: {position}",
+      "toolbarDock": "Posição da barra principal",
+      "toolbarDockDesc": "Onde a barra principal fica ancorada",
+      "toolbarHide": "Ocultar a barra principal",
+      "toolbarHideDesc": "Recolher a barra em uma alça pequena",
       "pendingTitle": "Anotações aguardando seu próximo prompt no chat",
       "pendingCount": "{n} pendente(s)",
       "restoredPins": "Redline: {n} pin(s) restaurado(s)",
@@ -721,6 +738,15 @@
       "auditPartial": "部分结果；审计已中断",
       "eyeTitle": "显示/隐藏图钉",
       "statusTitle": "Live Review 运行中",
+      "toolbarMoveTitle": "移动工具栏（拖动或点击停靠 · 双击重置）",
+      "toolbarMoveAria": "移动工具栏",
+      "toolbarHiddenTitle": "显示工具栏",
+      "toolbarHideTitle": "隐藏工具栏",
+      "toolbarDockedToast": "工具栏已停靠：{position}",
+      "toolbarDock": "主工具栏位置",
+      "toolbarDockDesc": "主工具栏停靠的位置",
+      "toolbarHide": "隐藏主工具栏",
+      "toolbarHideDesc": "将工具栏收起为一个小手柄",
       "pendingTitle": "标注将随你的下一条消息发送",
       "pendingCount": "{n} 条待发送",
       "restoredPins": "Redline: 已恢复 {n} 个图钉",
@@ -986,6 +1012,15 @@
       "auditPartial": "Частичные результаты: аудит прерван",
       "eyeTitle": "Показать/скрыть метки",
       "statusTitle": "Live Review активен",
+      "toolbarMoveTitle": "Переместить панель (перетащите или щёлкните, чтобы пристыковать · двойной клик: сброс)",
+      "toolbarMoveAria": "Переместить панель",
+      "toolbarHiddenTitle": "Показать панель",
+      "toolbarHideTitle": "Скрыть панель",
+      "toolbarDockedToast": "Панель пристыкована: {position}",
+      "toolbarDock": "Позиция основной панели",
+      "toolbarDockDesc": "Где закреплена основная панель",
+      "toolbarHide": "Скрыть основную панель",
+      "toolbarHideDesc": "Свернуть панель в небольшую ручку",
       "pendingTitle": "Аннотации ждут следующего сообщения в чате",
       "pendingCount": "{n} в очереди",
       "restoredPins": "Redline: восстановлено меток: {n}",
@@ -1138,12 +1173,10 @@
     if (UI_LANGUAGES.includes(SETTINGS.lang)) return SETTINGS.lang;
     return detectUiLang(navigator.language || "en");
   })();
-  /** A hotkey is a single key, or that key with modifiers: "a", "Ctrl+Shift+a". undefined when
-   * the text is not a hotkey. */
+
   function parseHotkey(text) {
     const names = ["ctrl", "alt", "shift", "meta"];
-    // The longest shortcut is "Ctrl+Alt+Shift+Meta+a": 22 characters. The limit is read before
-    // the text is split, so a page-sized string costs nothing to refuse.
+
     if (typeof text !== "string" || text.length > 32) return undefined;
     const parts = text.split("+").map((part) => part.trim()).filter((part) => part !== "");
     if (parts.length === 0) return undefined;
@@ -1155,11 +1188,6 @@
     return { key: key.toLowerCase(), modifiers: names.filter((name) => modifiers.includes(name)) };
   }
 
-  /** True when the event is exactly that hotkey: the same key and the same set of modifiers.
-   * The key is matched on the character the layout produces when no modifier is held, and on the
-   * physical key when a modifier is held or that character is not Latin: a shortcut names the key
-   * the user reads, and a Cyrillic "с" is still the C key. Shift+1 produces "!", which is not what
-   * anyone means by "1". */
   function hotkeyMatches(event, hotkey) {
     if (hotkey === undefined) return false;
     const held = [];
@@ -1179,7 +1207,6 @@
     return key === hotkey.key;
   }
 
-  /** The hotkey as it is shown: the key uppercased, the modifiers in their canonical spelling. */
   function formatHotkey(hotkey) {
     if (hotkey === undefined) return "";
     const labels = { ctrl: "Ctrl", alt: "Alt", shift: "Shift", meta: "Meta" };
@@ -1259,7 +1286,6 @@
   function clampPanelAxis(desired, size, extent, margin) {
     return Math.min(Math.max(margin, desired), Math.max(margin, extent - size - margin));
   }
-
 
   function cssPath(el) {
     if (!(el instanceof Element)) return "";
@@ -1379,7 +1405,6 @@
     void postSnapshot();
     toast(t("duplicateDone"), 2600);
   }
-
 
   const host = document.createElement("div");
   host.id = "dsh-redline-host";
@@ -1580,7 +1605,7 @@
 .lr-vp-input:focus { border-color: var(--accent); }
 .lr-vp-add { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--line); background: var(--n-100); color: var(--n-600); font-size: 12px; font-weight: 600; }
 .lr-vp-add:hover { border-color: var(--accent); color: var(--accent); }
-  
+
 `;
   const absLayer = document.createElement("div");
   absLayer.style.cssText = "position:absolute;left:0;top:0;width:0;height:0;z-index:2147483600;will-change:transform;";
@@ -1588,7 +1613,6 @@
   fixedLayer.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;z-index:2147483600;";
   shadow.append(styleEl, rootDiv);
   rootDiv.append(absLayer, fixedLayer);
-
 
   const ICONS_CANVAS = {
     brush: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>',
@@ -2368,13 +2392,6 @@
     return "root dark";
   }
 
-
-
-
-
-
-
-
   let keyShieldInstalled = false;
   function installKeyShield() {
     if (keyShieldInstalled) return;
@@ -2418,12 +2435,47 @@
     return node;
   }
 
+  const TOOLBAR_DOCKS = ["dock-bottom-center", "dock-bottom-right", "dock-top-right", "dock-top-left", "dock-top-center", "dock-bottom-left"];
+  const TOOLBAR_DOCK_KEY = `lr-toolbar-dock:${TARGET.origin}${TARGET.path}`;
+  const TOOLBAR_HIDDEN_KEY = `lr-toolbar-hidden:${TARGET.origin}${TARGET.path}`;
+  const TOOLBAR_DOCK_NAMES = {
+    "dock-bottom-left": "bottom-left", "dock-bottom-center": "bottom-center", "dock-bottom-right": "bottom-right",
+    "dock-top-left": "top-left", "dock-top-center": "top-center", "dock-top-right": "top-right"
+  };
+  function normalizeToolbarDock(value) {
+    return TOOLBAR_DOCKS.includes(value) ? value : "dock-bottom-center";
+  }
+  function loadToolbarDock() {
+    try {
+      const stored = sessionStorage.getItem(TOOLBAR_DOCK_KEY);
+      if (stored !== null) return normalizeToolbarDock(stored);
+    } catch {}
+    if (TOOLBAR_DOCKS.includes(SETTINGS.toolbarDock)) return SETTINGS.toolbarDock;
+    return "dock-bottom-center";
+  }
+  function loadToolbarHidden() {
+    try {
+      const stored = sessionStorage.getItem(TOOLBAR_HIDDEN_KEY);
+      if (stored !== null) return stored === "1";
+    } catch {}
+    if (typeof SETTINGS.hideToolbar === "boolean") return SETTINGS.hideToolbar;
+    return false;
+  }
+  let toolbarDock = loadToolbarDock();
+  let toolbarHidden = loadToolbarHidden();
 
-  const wrap = el("div", { class: "toolbar-wrap dock-bottom-center" });
+  let toolbarPageOwned = false;
+  try {
+    toolbarPageOwned = sessionStorage.getItem(TOOLBAR_DOCK_KEY) !== null || sessionStorage.getItem(TOOLBAR_HIDDEN_KEY) !== null;
+  } catch {}
+
+  const wrap = el("div", { class: `toolbar-wrap ${toolbarDock}` });
   const hint = el("div", { class: "toolbar-hint", style: "display:none" });
   const toolbar = el("div", { class: "toolbar" });
-  const statusDot = el("span", { class: "status-dot status-ok", title: "Live Review ativo" });
-  const divider = el("button", { class: "divider", title: "Mover (arraste)", "aria-label": "Mover toolbar" });
+  const statusDot = el("span", { class: "status-dot status-ok", title: t("statusTitle") });
+  const divider = el("button", { class: "divider", type: "button", title: t("toolbarMoveTitle"), "aria-label": t("toolbarMoveAria") });
+  const hideBtn = el("button", { class: "tool", type: "button", title: t("toolbarHideTitle"), "aria-label": t("toolbarHideTitle"), html: ICONS.chevronDown });
+  const toolbarGrip = el("button", { class: "toolbar-grip", type: "button", title: t("toolbarHiddenTitle"), "aria-label": t("toolbarHiddenTitle") });
   const commentBtn = el("button", { class: "tool", title: t("commentTitle") + " (" + formatHotkey(hotkeyComment) + ")", html: ICONS.comment }, el("span", { class: "tool-label" }, t("commentTool")), el("kbd", {}, formatHotkey(hotkeyComment)));
   const pendingSpan = el("span", { class: "tool-label", style: "display:none", title: t("pendingTitle") }, t("pendingCount").replace("{n}", 0));
   const adjustBtn = el("button", { class: "tool", title: t("adjustTitle") + " (" + formatHotkey(hotkeyAdjust) + ")", html: ICONS.sliders }, el("span", { class: "tool-label" }, t("adjustTool")), el("kbd", {}, formatHotkey(hotkeyAdjust)));
@@ -2647,7 +2699,7 @@
       if (!tourShown && tourNode === null) startTour();
     }, 1200);
   }
-  const eyeBtn = el("button", { class: "tool", title: "Mostrar/ocultar pins", html: ICONS.eye });
+  const eyeBtn = el("button", { class: "tool", type: "button", title: t("eyeTitle"), "aria-label": t("eyeTitle"), html: ICONS.eye });
   const auditBtn = el("button", { class: "tool", title: t("a11yAuditPage"), "aria-label": t("a11yAuditPage"), html: ICONS.accessibility });
   auditBtn.addEventListener("click", () => {
     if (auditPanelNode !== null) closeAuditPanel();
@@ -2655,9 +2707,155 @@
   });
     drawBtn = el("button", { class: "tool", title: t("drawTitle") + " (" + formatHotkey(hotkeyDraw) + ")", html: ICONS_CANVAS.brush }, el("span", { class: "tool-label" }, t("drawTool")), el("kbd", {}, formatHotkey(hotkeyDraw)));
     drawBtn.addEventListener("click", () => toggleDraw());
-    toolbar.append(statusDot, divider, commentBtn, rulerBtn, pendingSpan, adjustBtn, drawBtn, groupBtn, viewportBtn, eyeBtn, auditBtn);
-  wrap.append(hint, toolbar);
+    toolbar.append(statusDot, divider, commentBtn, rulerBtn, pendingSpan, adjustBtn, drawBtn, groupBtn, viewportBtn, eyeBtn, auditBtn, hideBtn);
+  wrap.append(hint, toolbar, toolbarGrip);
   rootDiv.append(wrap);
+
+  function applyToolbarDock(dock, silent) {
+    toolbarDock = normalizeToolbarDock(dock);
+    for (const cls of TOOLBAR_DOCKS) wrap.classList.remove(cls);
+    wrap.classList.add(toolbarDock);
+    if (silent) return;
+    toolbarPageOwned = true;
+    try {
+      sessionStorage.setItem(TOOLBAR_DOCK_KEY, toolbarDock);
+    } catch {}
+    toast(t("toolbarDockedToast").replace("{position}", TOOLBAR_DOCK_NAMES[toolbarDock] ?? toolbarDock));
+  }
+  function setToolbarHidden(next, silent) {
+    toolbarHidden = next === true;
+    wrap.toggleAttribute("data-hidden", toolbarHidden);
+    if (silent) return;
+    toolbarPageOwned = true;
+    try {
+      sessionStorage.setItem(TOOLBAR_HIDDEN_KEY, toolbarHidden ? "1" : "0");
+    } catch {}
+    if (toolbarHidden) setHint(null);
+  }
+  function dockFromPoint(x, y) {
+    const third = window.innerWidth / 3;
+    const half = window.innerHeight / 2;
+    const side = x < third ? "left" : x >= third * 2 ? "right" : "center";
+    return `dock-${y < half ? "top" : "bottom"}-${side}`;
+  }
+  function cycleToolbarDock() {
+    applyToolbarDock(TOOLBAR_DOCKS[(TOOLBAR_DOCKS.indexOf(normalizeToolbarDock(toolbarDock)) + 1) % TOOLBAR_DOCKS.length]);
+  }
+  function resetToolbarDock() {
+    applyToolbarDock("dock-bottom-center");
+  }
+  function updateHideBtnIcon() {
+    const top = toolbarDock.startsWith("dock-top");
+    hideBtn.innerHTML = top ? ICONS.chevronDown : ICONS.chevronUp;
+  }
+  hideBtn.addEventListener("click", () => setToolbarHidden(true));
+  function wireToolbarDrag(handle, onDragEnd) {
+    let source = null;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let dragged = false;
+    let suppressClick = false;
+    const begin = (x, y) => {
+      if (source !== null) return false;
+      startX = x;
+      startY = y;
+      lastX = x;
+      lastY = y;
+      dragged = false;
+      suppressClick = false;
+      return true;
+    };
+    const move = (event) => {
+      if (event.pointerId !== source) return;
+      lastX = event.clientX;
+      lastY = event.clientY;
+      if (!dragged) {
+        if (Math.hypot(lastX - startX, lastY - startY) < PANEL_DRAG_THRESHOLD) return;
+        dragged = true;
+        wrap.setAttribute("data-dragging", "");
+      }
+      const nextDock = dockFromPoint(lastX, lastY);
+      if (nextDock !== toolbarDock) {
+        applyToolbarDock(nextDock, true);
+        updateHideBtnIcon();
+      }
+    };
+    const cleanup = () => {
+      source = null;
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", cancel);
+      handle.removeEventListener("lostpointercapture", lost);
+      wrap.removeAttribute("data-dragging");
+    };
+    const lost = () => {
+
+      cleanup();
+      if (!dragged) return;
+      dragged = false;
+      suppressClick = true;
+    };
+    const cancel = () => {
+      cleanup();
+      if (!dragged) return;
+      dragged = false;
+      suppressClick = true;
+    };
+    const end = () => {
+      cleanup();
+      if (!dragged) return;
+      suppressClick = true;
+      dragged = false;
+      applyToolbarDock(dockFromPoint(lastX, lastY));
+      updateHideBtnIcon();
+      if (typeof onDragEnd === "function") onDragEnd();
+    };
+    handle.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || !begin(event.clientX, event.clientY)) return;
+      source = event.pointerId;
+      event.preventDefault();
+      event.stopPropagation();
+      try {
+        handle.setPointerCapture(event.pointerId);
+      } catch {}
+      handle.addEventListener("pointermove", move);
+      handle.addEventListener("pointerup", end);
+      handle.addEventListener("pointercancel", cancel);
+      handle.addEventListener("lostpointercapture", lost);
+    });
+    return {
+      consumeClick: () => {
+        const suppressed = suppressClick;
+        suppressClick = false;
+        return suppressed;
+      }
+    };
+  }
+  const dividerDrag = wireToolbarDrag(divider);
+  let dividerCycleTimer = 0;
+  divider.addEventListener("pointerdown", () => clearTimeout(dividerCycleTimer));
+  divider.addEventListener("click", (event) => {
+    if (dividerDrag.consumeClick()) return;
+
+    if (event.detail > 1) {
+      resetToolbarDock();
+      updateHideBtnIcon();
+    } else {
+      dividerCycleTimer = setTimeout(() => {
+        cycleToolbarDock();
+        updateHideBtnIcon();
+      }, 260);
+    }
+  });
+  const gripDrag = wireToolbarDrag(toolbarGrip, () => setToolbarHidden(false));
+  toolbarGrip.addEventListener("click", () => {
+    if (gripDrag.consumeClick()) return;
+    setToolbarHidden(false);
+  });
+  updateHideBtnIcon();
+  setToolbarHidden(toolbarHidden, true);
 
   function setHint(text) {
     if (!text) {
@@ -2693,6 +2891,13 @@
     eyeBtn.title = t("eyeTitle");
     statusDot.title = t("statusTitle");
     pendingSpan.title = t("pendingTitle");
+    eyeBtn.setAttribute("aria-label", t("eyeTitle"));
+    divider.title = t("toolbarMoveTitle");
+    divider.setAttribute("aria-label", t("toolbarMoveAria"));
+    hideBtn.title = t("toolbarHideTitle");
+    hideBtn.setAttribute("aria-label", t("toolbarHideTitle"));
+    toolbarGrip.title = t("toolbarHiddenTitle");
+    toolbarGrip.setAttribute("aria-label", t("toolbarHiddenTitle"));
     if (adjustPanel !== null) rerenderAdjustRows();
     if (drawBar !== null) {
       const dockTitles = { brush: "drawBrush", shapes: "drawShapes", text: "drawText", color: "drawColor", width: "drawWidth", undo: "drawUndo", redo: "drawRedo", trash: "drawClear", exit: "drawExit" };
@@ -2711,9 +2916,6 @@
     return detectUiLang(navigator.language || "en");
   }
 
-  // The host is the source of truth for the settings, but the page only takes
-  // the initial screenshot flag and the crop padding from it: after that the
-  // user owns both on this page.
   let hostSettingsApplied = false;
   let customTemplates = normalizeTemplates(SETTINGS.templates);
   function normalizeTemplates(value) {
@@ -2748,6 +2950,14 @@
     if (Number.isFinite(Number(next.auditLimit))) auditLimit = Math.max(50, Math.min(2000, Math.round(Number(next.auditLimit))));
     if (typeof next.drawDock === "string") drawDock = ["left", "top", "right", "bottom"].includes(next.drawDock) ? next.drawDock : "left";
     drawBar?.setAttribute("data-dock", drawDock);
+
+    if (!toolbarPageOwned) {
+      if (typeof next.toolbarDock === "string" && normalizeToolbarDock(next.toolbarDock) !== toolbarDock) {
+        applyToolbarDock(next.toolbarDock, true);
+        updateHideBtnIcon();
+      }
+      if (typeof next.hideToolbar === "boolean" && next.hideToolbar !== toolbarHidden) setToolbarHidden(next.hideToolbar, true);
+    }
     if (next.tourDone === false && !tourShown && tourNode === null) scheduleTour();
     const presets = normalizeViewportPresets(next.viewportPresets);
     if (JSON.stringify(presets) !== JSON.stringify(viewportPresets)) viewportPresets = presets;
@@ -2794,7 +3004,7 @@
     try {
       sessionStorage.setItem(key, on ? "on" : "off");
     } catch {
-      // Storage can be blocked; the choice just won't persist.
+
     }
   }
   function toggleRuler() {
@@ -2924,7 +3134,7 @@
     if (rulerOn()) event.preventDefault();
     if (!measuring) measuring = true;
     if (rulerOn()) {
-      // Tencil redraws through its signals; here the highlight flips explicitly.
+
       if (draft === null && rulerAnchor === null && hovered !== null) showHighlight(hovered);
       else if (draft === null && rulerAnchor !== null) clearHighlight();
     }
@@ -2972,7 +3182,6 @@
     updateToolbar();
     renderPins();
   }
-
 
   // Measure math and hover bands ported from Tencil (github.com/tencildev/tencil, Apache-2.0).
   const SIDES = ["top", "right", "bottom", "left"];
@@ -3441,8 +3650,7 @@
         else if (event.key.length === 1) { drawTyping.text += event.key; redrawDrawings(); }
         return;
       }
-      // One key arms one mode: the first match wins, so a settings file that names the same key
-      // for two modes cannot arm both at once.
+
       if (hotkeyMatches(event, hotkeyComment)) {
         if (drawMode) toggleDraw(false);
         if (mode === "picking") setMode(null);
@@ -3477,8 +3685,7 @@
     },
     true
   );
-  // Windows hands focus to the menu bar when Alt is released; the keyup never
-  // reaches the page and measuring would stay armed forever.
+
   window.addEventListener("blur", () => {
     measuring = false;
     clearGuides();
@@ -3518,7 +3725,6 @@
   eyeBtn.addEventListener("click", () => {
     setHidden(!hidden);
   });
-
 
   function pinVariant(pin) {
     if (pin.status === "resolvido") return "resolved";
@@ -3779,7 +3985,6 @@
   });
   pageObserver.observe(document.body ?? document.documentElement, { childList: true, subtree: true, attributes: true });
 
-
   const DRAG_THRESHOLD = 4;
   function wirePinDrag(node, pin) {
     node.addEventListener("pointerdown", (event) => {
@@ -3974,7 +4179,6 @@
     });
   }
 
-
   let draftNode = null;
   let composerNode = null;
   let placeComposerDefault = null;
@@ -4021,8 +4225,7 @@
       try {
         return await decodePastedImageInWorker(file);
       } catch {
-        // A page that forbids blob workers (or an unsupported build) falls back
-        // to decoding on the main thread; the paste still works either way.
+
       }
     }
     let bitmap = null;
@@ -4396,7 +4599,6 @@
     const rect = draft.anchorEl.getBoundingClientRect();
     let shot = null;
 
-
     if (screenshotOnSend) shot = await captureCropFor({ x: rect.left, y: rect.top, w: rect.width, h: rect.height });
     const pin = {
       id: crypto.randomUUID(),
@@ -4468,7 +4670,6 @@
     }
   }
 
-
   function reportDiag(detail) {
     try { bridgeSend("diag", { detail: String(detail).slice(0, 300) }).catch(() => {}); } catch {}
   }
@@ -4489,10 +4690,6 @@
     });
     return html2canvasReady;
   }
-
-
-
-
 
   let CROP_PAD = 72;
   let captureQuality = "padrao";
@@ -4634,7 +4831,6 @@
       return null;
     }
   }
-
 
   let pinPanelNode = null;
   let adjustPanel = null;
@@ -5498,13 +5694,6 @@
     }
   }
 
-
-
-
-
-
-
-
   const EDITABLE_PROPS = ["color","background-color","opacity","font-family","font-size","font-weight","font-style","line-height","letter-spacing","text-align","text-decoration","text-transform","width","height","min-width","max-width","min-height","max-height","display","position","top","right","bottom","left","z-index","flex-direction","flex-wrap","justify-content","align-items","align-content","gap","row-gap","column-gap","overflow","margin-top","margin-right","margin-bottom","margin-left","padding-top","padding-right","padding-bottom","padding-left","border-width","border-style","border-color","border-radius","box-shadow","transform"];
   const PROP_META = {
     "color": { label: "Cor do texto", kind: "color" },
@@ -5651,7 +5840,6 @@
     return { applied: accepted.length, rejected };
   }
 
-
   const NUM_RE = /^\s*(-?(?:\d+\.?\d*|\.\d+))\s*([a-z%]*)\s*$/iu;
   function parseNumeric(value) {
     const m = NUM_RE.exec(value);
@@ -5749,7 +5937,6 @@
     return v !== "" && !/[\u0000-\u001f\u007f]/u.test(v) && !/(?:url|expression)\s*\(/iu.test(v) && !/@import/iu.test(v);
   }
 
-
   function parseSimpleShadow(value) {
     const raw = value.trim();
     if (raw === "none") return { inset: false, color: "rgba(0, 0, 0, 0.2)", colorFirst: false, lengths: ["0px", "4px", "12px", "0px"], arity: 4 };
@@ -5801,7 +5988,6 @@
     }
     return order.length === 0 ? "none" : order.map((kind) => `${kind}(${transform.values[kind]})`).join(" ");
   }
-
 
   function editableTextNode(element) {
     if (element.children.length > 0) return null;
@@ -5864,7 +6050,6 @@
     }
     applyCommitted(patch, pin.changes, pin.textChange);
   }
-
 
   let adjustPatch = null;
   let adjustValues = new Map();
@@ -6093,7 +6278,6 @@
     refreshForceChips();
   }
 
-
   function secHead(label, open) {
     const head = el("button", { class: "lr-sec-head", type: "button" }, el("span", {}, label), el("span", { class: "lr-sec-chev" }, "▾"));
     head.setAttribute("aria-expanded", open ? "true" : "false");
@@ -6261,7 +6445,6 @@
     const input = lrField(value, (next) => onChange(next), { escapeRestore: true, num: true });
     const clamp = (n) => Math.min(max ?? Number.POSITIVE_INFINITY, Math.max(min ?? Number.NEGATIVE_INFINITY, n));
     const numericValue = () => parseNumeric(input.value) ?? lastNumeric ?? (fallback !== undefined ? parseNumeric(fallback) : null);
-
 
     const emit = (formatted) => { input.value = formatted; lastNumeric = parseNumeric(formatted) ?? lastNumeric; handle.disabled = numericValue() === null; onChange(formatted); };
     const setFromNumeric = (n, unit) => emit(formatNumeric(clamp(n), unit));
@@ -6635,7 +6818,6 @@
     return wrap;
   }
 
-
   let adjustRerender = [];
   function rerenderAdjustRows() {
     for (const fn of adjustRerender) { try { fn(); } catch {} }
@@ -6800,14 +6982,8 @@
     forceStates = new Set();
     adjustTargetSelector = cssPath(adjustTarget);
 
-
-
-
-
-
     const existing = pins.find((p) => p.selector === adjustTargetSelector);
     adjustPatch = createLivePatch(adjustTarget);
-
 
     if (!adjustLedger.has(adjustTargetSelector)) adjustLedger.set(adjustTargetSelector, { props: new Map(), text: adjustPatch.originalText?.value ?? null });
     adjustValues = new Map(EDITABLE_PROPS.map((prop) => [prop, adjustPatch.computedBaselines.get(prop) ?? ""]));
@@ -6815,7 +6991,6 @@
     adjustInvalid = new Set();
     adjustRerender = [];
     adjustSeen.flex = false; adjustSeen.layout = false; adjustSeen.positioned = false;
-
 
     applyCommitted(adjustPatch, existing?.changes ?? [], existing?.textChange ?? null);
     for (const change of existing?.changes ?? []) adjustValues.set(change.prop, change.after);
@@ -6902,7 +7077,6 @@
       sec.append(inspectorRow(t("sizeWH"), sizeWrap, { wide: true, staticLabel: true, changed: () => adjustChanged("width") || adjustChanged("height"), onReset: () => { adjustReset("width"); adjustReset("height"); sizeWrap.__refresh(); }, rerender: adjustRerender }));
       sec.append(propertyRow("display"), propertyRow("position"));
 
-
       const flexRows = [propertyRow("flex-direction"), propertyRow("flex-wrap")];
       const layoutRows = [propertyRow("justify-content"), propertyRow("align-items"), propertyRow("align-content"), propertyRow("gap"), propertyRow("row-gap"), propertyRow("column-gap")];
       for (const row of [...flexRows, ...layoutRows]) sec.append(row);
@@ -6966,7 +7140,6 @@
       const textChanged = adjustPatch !== null && adjustPatch.originalText !== null && adjustText !== adjustPatch.originalText.value;
       if (!adjustCanConfirm()) return;
       const ledger = adjustLedger.get(adjustTargetSelector);
-
 
       let pin = pins.find((p) => p.selector === adjustTargetSelector);
       if (!pin) {
@@ -7041,7 +7214,6 @@
     rerenderAdjustRows();
   }
 
-
   async function pollStatus() {
     if (overlaySuspended()) return;
     try {
@@ -7075,7 +7247,6 @@
       renderPins();
     } catch {}
   }
-
 
   function reconcileWithHost(ids, resolvedIds) {
     try {
@@ -7142,7 +7313,6 @@
     closeAuditPanel();
     if (adjustPanel !== null) closeAdjustPanel(true);
   }
-
 
   function startup() {
     mountShadow();
