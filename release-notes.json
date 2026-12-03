@@ -1,9 +1,9 @@
 {
-  "version": "1.11.0",
+  "version": "1.12.0",
   "notes": {
-    "en": "- The Tencil ruler replaces the layout grid: Alt measures distances with red guides, the box model bands show on hover, and Alt measured spacing rides with the comment.\n- Comments gain auto grow with a length hint, delete undo, pseudo element targets, window context on every pin, CSS paste into the inspector and a page eyedropper; line and arrow drags snap to 45 degrees with Shift.",
-    "pt-BR": "- A régua do Tencil substitui a grade de layout: Alt mede distâncias com guias vermelhas, as bands do box model aparecem no hover e o espaçamento medido vai junto com o comentário.\n- Os comentários ganham expansão com contador, desfazer na exclusão, alvos pseudoelemento, contexto da janela em cada pino, colar CSS no inspetor e conta-gotas da página; linhas e setas encaixam em 45 graus com Shift.",
-    "zh-CN": "- Tencil 标尺取代布局网格：Alt 用红色参考线测量距离，悬停显示盒模型色带，测得的间距随评论一起发送。\n- 评论新增自动增高与字数提示、删除撤销、伪元素目标、每个 pin 的窗口上下文、检查器粘贴 CSS 和页面取色器；按 Shift 时直线和箭头按 45 度吸附。",
-    "ru": "- Линейка Tencil заменяет сетку макета: Alt измеряет расстояния красными направляющими, при наведении показываются полосы бокса, а измеренные отступы уходят вместе с комментарием.\n- Комментарии получают автоподстройку высоты со счётчиком, отмену удаления, цели псевдоэлементов, контекст окна у каждой метки, вставку CSS в инспекторе и пипетку страницы; линии и стрелки при Shift выравниваются по 45 градусов."
+    "en": "- The main toolbar now docks where you drag its divider: six positions with a live preview, a click to step through them and a double-click to reset.\n- A hide button collapses the toolbar into a small grip, and the settings panel can set the position and the hidden state for every page.",
+    "pt-BR": "- A barra principal agora ancora onde você arrasta o divisor: seis posições com pré-visualização ao vivo, um clique para percorrê-las e duplo clique para restaurar.\n- Um botão recolhe a barra em uma alça pequena, e o painel de configurações define a posição e a visibilidade para todas as páginas.",
+    "zh-CN": "- 主工具栏现在可拖动分隔条停靠：六个位置并带实时预览，单击依次切换，双击重置。\n- 隐藏按钮将工具栏收起为一个小手柄，设置面板可为所有页面指定位置和隐藏状态。",
+    "ru": "- Основная панель теперь пристыковывается туда, куда вы перетащите разделитель: шесть позиций с предпросмотром, клик для перебора и двойной клик для сброса.\n- Кнопка скрытия сворачивает панель в небольшую ручку, а панель настроек задаёт позицию и видимость для всех страниц."
   }
 }

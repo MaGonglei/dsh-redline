@@ -7,21 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Fixed
-
-- **The main toolbar docks where you drag it.** The divider handle now drags the toolbar to any of the six dock positions (bottom/top × left/center/right, picked by the pointer's viewport quadrant), a plain click cycles through them, a double-click resets to bottom-center, and the position is remembered for the page session and in the settings file. ([#7](https://github.com/klaus-2/dsh-redline/issues/7))
-
-- **The main toolbar can get out of the way.** A hide control on the toolbar collapses it into a small grip marker that a click or drag restores (the drag docks it like the divider), the settings panel gains "Toolbar position" and "Hide main toolbar" controls, and the divider, status and hide tooltips are no longer hardcoded Portuguese — every toolbar string is translated in the four languages. ([#7](https://github.com/klaus-2/dsh-redline/issues/7))
-
-## [1.11.0] - 2026-11-29
-
-### Removed
-
-- **The layout grid makes way for the ruler.** The toolbar button, the column bands and the columns/gutter/margin settings panel shipped in v1.6.0 are removed from the overlay and the code; the Tencil ruler (below) takes the toolbar slot right after the comment button, matching Tencil's toolbar. ([`3a9bde7`](https://github.com/klaus-2/dsh-redline/commit/3a9bde7))
+## [1.12.0] - 2026-12-03
 
 ### Added
 
-- **The comment field grows with its text and warns when the note runs long.** The draft, group and pin panel composers now auto grow up to 320px before scrolling, and a discrete counter appears past 240 characters with the 300 character recommendation; the hint is translated in the four languages. ([`a2ba924`](https://github.com/klaus-2/dsh-redline/commit/a2ba924))
+- **The divider handle now moves the main toolbar, as its tooltip always promised.** Dragging it docks the toolbar in any of six positions (top or bottom, left, center or right) with a live preview while the pointer moves, a plain click steps through the same positions, and a double-click returns it to bottom center. The position is kept for that page and survives a reload. Thanks to @ali952727 for the report. ([`faa855b`](https://github.com/klaus-2/dsh-redline/commit/faa855b), [#7](https://github.com/klaus-2/dsh-redline/issues/7))
+
+- **The main toolbar can get out of the way.** A hide button on the toolbar collapses it into a small grip that a click restores, and dragging the grip restores the toolbar and docks it where you drop it. The settings panel gains a "Toolbar position" choice and a "Hide the main toolbar" switch, which apply to every page that has not made its own choice. Thanks to @ali952727 for the report. ([`faa855b`](https://github.com/klaus-2/dsh-redline/commit/faa855b), [#7](https://github.com/klaus-2/dsh-redline/issues/7))
+
+### Fixed
+
+- **The toolbar tooltips follow the selected language.** The divider, status and show/hide pins tooltips were hardcoded Portuguese, so they read the same in every language; the main toolbar's tooltips are now translated in English, Portuguese, Chinese and Russian. ([`faa855b`](https://github.com/klaus-2/dsh-redline/commit/faa855b), [#7](https://github.com/klaus-2/dsh-redline/issues/7))
+
+- **A toolbar choice made on a page is not undone by the host's settings refresh.** The overlay re-reads the host settings every 2.5 seconds, and that answer carries the default position and visibility; a page that docked or hid the toolbar itself keeps its own choice, and only a page that never chose follows the settings panel. ([`faa855b`](https://github.com/klaus-2/dsh-redline/commit/faa855b), [#7](https://github.com/klaus-2/dsh-redline/issues/7))
+
+## [1.11.0] - 2026-11-29
+
+### Added
 
 - **Deleting a pin offers an Undo.** The deletion toast now carries an Undo action for six seconds that restores the pin with its comment and attachment at the original position and re syncs the host snapshot. ([`ec27601`](https://github.com/klaus-2/dsh-redline/commit/ec27601))
 
