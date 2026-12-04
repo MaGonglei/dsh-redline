@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en" data-host-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsh-redline — Plugin Settings</title>
+<link rel="icon" type="image/svg+xml" href="/assets/icon.svg">
+<meta name="description" content="Configure dsh-redline overlay appearance, keyboard shortcuts, screenshot capture, A11y audit limits, and comment templates.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root,
+  html[data-host-theme="dark"] {
+    --host-bg: #0c0e13;
+    --host-dot: rgba(255, 255, 255, 0.045);
+    --host-topbar: rgba(12, 14, 19, 0.86);
+    --host-ink: #f3f2ee;
+    --host-dim: #9aa1b0;
+    --host-line: rgba(255, 255, 255, 0.09);
+    --brand-vermilion: #e11d2e;
+
+    /* DeepSeek Harness Dark Host Tokens (--dsw-*) */
+    --dsw-alias-bg-layer-1: #14161c;
+    --dsw-alias-bg-layer-2: #1c1f27;
+    --dsw-specific-tip: #21252f;
+    --dsw-alias-border-l1: rgba(255, 255, 255, 0.11);
+    --dsw-alias-border-l2: rgba(255, 255, 255, 0.065);
+    --dsw-alias-label-primary: #f3f2ee;
+    --dsw-alias-label-secondary: #b4b9c6;
+    --dsw-alias-label-tertiary: #858d9e;
+    --dsw-alias-brand-primary: #e11d2e;
+    --dsw-alias-brand-text: #ffffff;
+    --dsw-state-error-primary: #f87171;
+    --dsw-state-warning-primary: #fbbf24;
+    --dsw-alias-state-success-primary: #34d399;
+  }
+
+  html[data-host-theme="light"] {
+    --host-bg: #f6f4ef;
+    --host-dot: rgba(20, 22, 27, 0.055);
+    --host-topbar: rgba(246, 244, 239, 0.88);
+    --host-ink: #14161b;
+    --host-dim: #535865;
+    --host-line: rgba(20, 22, 27, 0.1);
+    --brand-vermilion: #c81424;
+
+    /* DeepSeek Harness Light Host Tokens (--dsw-*) */
+    --dsw-alias-bg-layer-1: #ffffff;
+    --dsw-alias-bg-layer-2: #f1eee7;
+    --dsw-specific-tip: #f8f6f1;
+    --dsw-alias-border-l1: rgba(20, 22, 27, 0.13);
+    --dsw-alias-border-l2: rgba(20, 22, 27, 0.075);
+    --dsw-alias-label-primary: #14161b;
+    --dsw-alias-label-secondary: #484d59;
+    --dsw-alias-label-tertiary: #676d7c;
+    --dsw-alias-brand-primary: #c81424;
+    --dsw-alias-brand-text: #ffffff;
+    --dsw-state-error-primary: #dc2626;
+    --dsw-state-warning-primary: #b45309;
+    --dsw-alias-state-success-primary: #15803d;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background-color: var(--host-bg);
+    background-image: radial-gradient(var(--host-dot) 1px, transparent 0);
+    background-size: 24px 24px;
+    color: var(--host-ink);
+    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    padding-bottom: 84px;
+    overflow-x: clip;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    height: 60px;
+    background: var(--host-topbar);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--host-line);
+  }
+  .topbar-inner {
+    max-width: 828px;
+    height: 100%;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    text-decoration: none;
+    color: var(--host-ink);
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .brand-emblem {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--brand-vermilion);
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 12px rgba(225, 29, 46, 0.3);
+  }
+  .brand-accent { color: var(--brand-vermilion); font-style: normal; }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  .nav-links a {
+    min-height: 40px;
+    padding: 0 4px;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    color: var(--host-dim);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 140ms ease;
+  }
+  .nav-links a:hover,
+  .nav-links a[aria-current="page"] {
+    color: var(--host-ink);
+  }
+  .nav-links a[aria-current="page"] {
+    font-weight: 600;
+  }
+
+  .theme-toggle {
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 9px;
+    border: 1px solid var(--dsw-alias-border-l1);
+    background: var(--dsw-alias-bg-layer-1);
+    color: var(--host-ink);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 140ms ease, background 140ms ease;
+  }
+  .theme-toggle:hover {
+    border-color: rgba(225, 29, 46, 0.55);
+  }
+  .theme-toggle:focus-visible {
+    outline: 2px solid var(--brand-vermilion);
+    outline-offset: 2px;
+  }
+
+  .shell {
+    max-width: 828px;
+    margin: 0 auto;
+    padding: 32px 24px 0;
+  }
+  .shell-head {
+    margin-bottom: 20px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .shell-kicker {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--brand-vermilion);
+    margin-bottom: 4px;
+  }
+  .shell-title {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    color: var(--host-ink);
+  }
+
+  /* Host Modal primitive styles for What's New dialog */
+  .dsw-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(8, 10, 14, 0.64);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  html[data-host-theme="light"] .dsw-modal-backdrop {
+    background: rgba(18, 22, 31, 0.36);
+  }
+  .dsw-modal-panel {
+    background: var(--dsw-alias-bg-layer-1);
+    color: var(--dsw-alias-label-primary);
+    border: 1px solid var(--dsw-alias-border-l1);
+    border-radius: 16px;
+    box-shadow: 0 28px 68px -18px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.03);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  html[data-host-theme="light"] .dsw-modal-panel {
+    box-shadow: 0 24px 60px -16px rgba(17, 24, 39, 0.22), 0 0 0 1px rgba(17, 24, 39, 0.05);
+  }
+  .dsw-modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--dsw-alias-border-l2);
+  }
+  .dsw-modal-title {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-size: 15.5px;
+    font-weight: 700;
+    letter-spacing: -0.018em;
+    line-height: 1.25;
+  }
+  .dsw-modal-close {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--dsw-alias-label-tertiary);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    flex: none;
+    font-size: 13px;
+    transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+  }
+  .dsw-modal-close:hover {
+    color: var(--dsw-alias-label-primary);
+    background: var(--dsw-alias-bg-layer-2);
+    border-color: var(--dsw-alias-border-l2);
+  }
+  .dsw-modal-close:focus-visible, .dsw-btn-primary:focus-visible {
+    outline: 2px solid var(--brand-vermilion);
+    outline-offset: 2px;
+  }
+  .dsw-modal-body {
+    padding: 16px 18px;
+  }
+  .dsw-modal-foot {
+    display: flex;
+    align-items: center;
+    padding: 12px 18px;
+    border-top: 1px solid var(--dsw-alias-border-l2);
+    background: var(--dsw-alias-bg-layer-2);
+  }
+  .dsw-btn-primary {
+    height: 32px;
+    padding: 0 15px;
+    border-radius: 9px;
+    border: 0;
+    background: var(--brand-vermilion);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(225, 29, 46, 0.28);
+    transition: filter 140ms ease, transform 110ms ease;
+  }
+  .dsw-btn-primary:hover { filter: brightness(1.08); }
+  .dsw-btn-primary:active { transform: scale(0.98); }
+
+  @media (max-width: 580px) {
+    .topbar-inner { padding: 0 14px; gap: 10px; }
+    .brand { font-size: 15px; gap: 7px; }
+    .brand-emblem { width: 24px; height: 24px; border-radius: 7px; }
+    .nav-links { gap: 10px; }
+    .nav-links a { font-size: 13px; }
+    .theme-toggle { padding: 0 10px; font-size: 12px; height: 32px; gap: 5px; }
+    .shell { padding: 22px 14px 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/">
+      <span class="brand-emblem" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 19L19 5M14 5h5v5M5 10V5h5M19 14v5h-5"/>
+        </svg>
+      </span>
+      <span>dsh-<em class="brand-accent">redline</em></span>
+    </a>
+
+    <nav class="nav-links" aria-label="Navigation">
+      <a href="/">Playground</a>
+      <a href="/chat.html">Chat Cards</a>
+      <a href="/settings.html" aria-current="page">Settings</a>
+    </nav>
+
+    <button class="theme-toggle" id="host-theme-toggle" type="button" aria-label="Toggle host theme">
+      <span id="host-theme-icon" aria-hidden="true">☀</span>
+      <span id="host-theme-label">Light</span>
+    </button>
+  </div>
+</header>
+
+<main class="shell">
+  <div class="shell-head">
+    <div>
+      <div class="shell-kicker">Plugins · Settings</div>
+      <h1 class="shell-title">Redline Settings</h1>
+    </div>
+  </div>
+  <div id="settings-root"></div>
+  <div id="overlay-root"></div>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // 1. Host Dark / Light theme toggle
+  const htmlEl = document.documentElement;
+  const themeBtn = document.getElementById("host-theme-toggle");
+  const themeIcon = document.getElementById("host-theme-icon");
+  const themeLabel = document.getElementById("host-theme-label");
+  function applyHostTheme(mode) {
+    const next = mode === "light" ? "light" : "dark";
+    htmlEl.setAttribute("data-host-theme", next);
+    themeIcon.textContent = next === "dark" ? "☀" : "☾";
+    themeLabel.textContent = next === "dark" ? "Light" : "Dark";
+    try { localStorage.setItem("dsh-redline.demo.hostTheme", next); } catch {}
+  }
+  const savedHostTheme = (() => {
+    try { return localStorage.getItem("dsh-redline.demo.hostTheme"); } catch { return null; }
+  })();
+  applyHostTheme(savedHostTheme === "light" ? "light" : "dark");
+  themeBtn.addEventListener("click", () => {
+    applyHostTheme(htmlEl.getAttribute("data-host-theme") === "dark" ? "light" : "dark");
+  });
+
+  // 2. Local settings & updater persistence for the Settings preview
+  const STORAGE_KEY = "dsh-redline.demo.settings";
+  const DEFAULT_SETTINGS = {
+    lang: "auto",
+    theme: "dark",
+    keys: { comment: "c", adjust: "v", draw: "d", hidePins: "h" },
+    screenshot: true,
+    cropPad: 72,
+    captureQuality: "padrao",
+    captureTimeout: 12,
+    auditLimit: 400,
+    drawDock: "dock-top-center",
+    toolbarDock: "dock-bottom-center",
+    hideToolbar: false,
+    templates: [
+      { text: "Increase vertical rhythm and align baseline with grid" },
+      { text: "Contrast ratio below WCAG AA 4.5:1 — deepen foreground ink" }
+    ],
+    support: "",
+    tourDone: true
+  };
+
+  function normalizeDemoDock(val, fallback) {
+    const valid = ["dock-bottom-left", "dock-bottom-center", "dock-bottom-right", "dock-top-left", "dock-top-center", "dock-top-right"];
+    const legacy = { left: "dock-top-left", top: "dock-top-center", right: "dock-top-right", bottom: "dock-bottom-center" };
+    if (typeof val !== "string") return fallback;
+    if (valid.includes(val)) return val;
+    if (valid.includes("dock-" + val)) return "dock-" + val;
+    if (Object.prototype.hasOwnProperty.call(legacy, val)) return legacy[val];
+    return fallback;
+  }
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(DEFAULT_SETTINGS);
+      const parsed = JSON.parse(raw);
+      return {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        toolbarDock: normalizeDemoDock(parsed.toolbarDock ?? parsed.dock, DEFAULT_SETTINGS.toolbarDock),
+        drawDock: normalizeDemoDock(parsed.drawDock, DEFAULT_SETTINGS.drawDock),
+        keys: { ...DEFAULT_SETTINGS.keys, ...(parsed.keys || {}) }
+      };
+    } catch {
+      return structuredClone(DEFAULT_SETTINGS);
+    }
+  }
+  const demoSettingsChannel = typeof BroadcastChannel === "function" ? new BroadcastChannel("dsh-redline-demo-settings") : null;
+  function persistSettings(next) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
+    try { demoSettingsChannel?.postMessage({ type: "settings.sync", settings: next }); } catch {}
+  }
+
+  let currentSettings = loadSettings();
+
+  const UPDATE_PAYLOAD = {
+    ok: true,
+    installed: "1.12.0",
+    current: "1.12.0",
+    managed: true,
+    notes: {
+      en: "### Redline Atelier 2026\n- Magnetic **Main & Draw Studio** bars with frosted landing previews across 6 screen edges\n- Drag-to-scrub **Box-Model Studio**, live A11y auto-fix, and 3-point curved vector arrows\n- Full 8-language localization (EN, PT-BR, ES, FR, DE, JA, ZH-CN, RU) and Hyperframes Product Tour",
+      "pt-BR": "### Redline Atelier 2026\n- Barras **principal e de desenho** magnéticas com preview translúcido nas 6 posições\n- **Box-Model Studio** arrastável, correção A11y ao vivo e setas vetoriais de 3 pontos\n- Tradução completa em 8 idiomas (EN, PT-BR, ES, FR, DE, JA, ZH-CN, RU) e tour Hyperframes",
+      es: "### Redline Atelier 2026\n- Barras **principal y de dibujo** magnéticas con vista previa en las 6 posiciones\n- **Box-Model Studio** arrastrable, corrección A11y en vivo y flechas vectoriales de 3 puntos\n- Traducción completa en 8 idiomas (EN, PT-BR, ES, FR, DE, JA, ZH-CN, RU) y tour Hyperframes",
+      fr: "### Redline Atelier 2026\n- Barres **principale et de dessin** magnétiques avec aperçu dépoli sur les 6 bords\n- **Box-Model Studio** glissable, correction A11y en direct et flèches vectorielles à 3 points\n- Traduction complète en 8 langues (EN, PT-BR, ES, FR, DE, JA, ZH-CN, RU) et visite Hyperframes",
+      de: "### Redline Atelier 2026\n- Magnetische **Haupt- & Zeichenleiste** mit mattierter Zielvorschau an 6 Bildschirmkanten\n- Drag-to-Scrub **Box-Model Studio**, Live-A11y-Fixes und 3-Punkt-Vektorpfeile\n- Vollständige Lokalisierung in 8 Sprachen (EN, PT-BR, ES, FR, DE, JA, ZH-CN, RU) & Hyperframes-Tour",
+      ja: "### Redline Atelier 2026\n- 6か所のエッジに吸着する**メイン＆描画バー**（すりガラス着地プレビュー付き）\n- ドラッグで数値調整できる **Box-Model スタジオ**、ライブ A11y 修正、3点ベクター矢印\n- 8言語フル対応（EN, PT-BR, ES, FR, DE, JA, ZH-CN, RU）と Hyperframes ツアー",
+      "zh-CN": "### Redline Atelier 2026\n- **主工具栏与绘图栏**均支持 6 边磁吸定位与磨砂落点预览\n- 支持拖拽调参的 **Box-Model 工作室**、实时无障碍修复与三点曲线矢量箭头\n- 全面支持 8 种语言（EN, PT-BR, ES, FR, DE, JA, ZH-CN, RU）与 Hyperframes 产品导览",
+      ru: "### Redline Atelier 2026\n- Магнитные **основная панель и панель рисования** с предпросмотром посадки в 6 позициях\n- **Box-Model Studio** с перетаскиванием значений, живые A11y-исправления и кривые стрелки по 3 точкам\n- Полная локализация на 8 языков (EN, PT-BR, ES, FR, DE, JA, ZH-CN, RU) и тур Hyperframes"
+    }
+  };
+
+  function jsonResponse(payload, status = 200) {
+    return new Response(JSON.stringify(payload), {
+      status,
+      headers: { "content-type": "application/json; charset=utf-8" }
+    });
+  }
+
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input?.url || "";
+    const method = (init?.method || "GET").toUpperCase();
+    if (url.includes("/.lr/health")) {
+      const m = /:(\d+)\//.exec(url);
+      const port = m ? Number(m[1]) : 47477;
+      return jsonResponse({ ok: true, service: "dsh-redline", name: "dsh-redline", port, version: "1.12.0" });
+    }
+    if (url.includes("/api/dsh-redline.secret")) {
+      return jsonResponse({ ok: true, secret: "demo-preview-secret" });
+    }
+    if (url.includes("/.lr/client-ping")) {
+      return jsonResponse({ ok: true });
+    }
+    if (url.includes("/.lr/settings")) {
+      if (method === "POST") {
+        const patch = JSON.parse(String(init?.body || "{}"));
+        const merged = {
+          ...currentSettings,
+          ...patch,
+          keys: { ...currentSettings.keys, ...(patch.keys || {}) }
+        };
+        const vals = Object.values(merged.keys).map((v) => String(v || "").toLowerCase()).filter(Boolean);
+        if (new Set(vals).size !== vals.length) {
+          return jsonResponse({ ok: false, error: "duplicate-key" }, 400);
+        }
+        currentSettings = merged;
+        persistSettings(currentSettings);
+        return jsonResponse({ ok: true, settings: currentSettings });
+      }
+      return jsonResponse({ ok: true, settings: currentSettings });
+    }
+    if (url.includes("/api/dsh-redline.update")) {
+      return jsonResponse(UPDATE_PAYLOAD);
+    }
+    if (url.includes("/.lr/")) {
+      return jsonResponse({ ok: true, pending: [], cmd: null });
+    }
+    return nativeFetch(input, init);
+  };
+
+  // 3. Minimal hermetic React runtime (hooks + in-place DOM reconciler)
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const SVG_TAGS = new Set(["svg", "path", "circle", "rect", "line", "polyline", "polygon", "g", "defs", "pattern", "text", "animate"]);
+  const SVG_ATTR_MAP = {
+    strokeWidth: "stroke-width",
+    strokeLinecap: "stroke-linecap",
+    strokeLinejoin: "stroke-linejoin",
+    strokeDasharray: "stroke-dasharray",
+    textAnchor: "text-anchor",
+    fillRule: "fill-rule",
+    clipRule: "clip-rule"
+  };
+  const UNITLESS_STYLES = new Set(["flex", "flexGrow", "flexShrink", "fontWeight", "lineHeight", "opacity", "order", "zIndex", "zoom"]);
+  const Fragment = Symbol("Fragment");
+
+  function flatten(children, out = []) {
+    for (const child of children) {
+      if (child === null || child === undefined || typeof child === "boolean") continue;
+      if (Array.isArray(child)) flatten(child, out);
+      else out.push(child);
+    }
+    return out;
+  }
+
+  function createElement(type, props, ...children) {
+    const p = props ? { ...props } : {};
+    const flat = flatten(children);
+    if (flat.length === 1) p.children = flat[0];
+    else if (flat.length > 1) p.children = flat;
+    return { $$vnode: true, type, props: p };
+  }
+
+  const instances = new Map();
+  let activeInstance = null;
+  let hookCursor = 0;
+  const roots = [];
+  let renderQueued = false;
+
+  function scheduleRender() {
+    if (renderQueued) return;
+    renderQueued = true;
+    queueMicrotask(() => {
+      renderQueued = false;
+      for (const root of roots) renderRoot(root);
+    });
+  }
+
+  function nextHook(init) {
+    const inst = activeInstance;
+    const idx = hookCursor++;
+    if (idx >= inst.hooks.length) inst.hooks[idx] = init();
+    return inst.hooks[idx];
+  }
+
+  function depsChanged(prev, next) {
+    if (!prev || !next || prev.length !== next.length) return true;
+    for (let i = 0; i < next.length; i++) if (!Object.is(prev[i], next[i])) return true;
+    return false;
+  }
+
+  const React = {
+    Fragment,
+    createElement,
+    useState(initial) {
+      const inst = activeInstance;
+      const hook = nextHook(() => ({
+        value: typeof initial === "function" ? initial() : initial
+      }));
+      const setState = (action) => {
+        const nextVal = typeof action === "function" ? action(hook.value) : action;
+        if (!Object.is(nextVal, hook.value)) {
+          hook.value = nextVal;
+          scheduleRender();
+        }
+      };
+      return [hook.value, setState];
+    },
+    useRef(initial) {
+      return nextHook(() => ({ current: initial }));
+    },
+    useCallback(fn, deps) {
+      const hook = nextHook(() => ({ fn, deps }));
+      if (depsChanged(hook.deps, deps)) {
+        hook.fn = fn;
+        hook.deps = deps;
+      }
+      return hook.fn;
+    },
+    useEffect(fn, deps) {
+      const inst = activeInstance;
+      const hook = nextHook(() => ({ deps: undefined, cleanup: undefined }));
+      if (deps === undefined || depsChanged(hook.deps, deps)) {
+        hook.deps = deps;
+        inst.pendingEffects.push(() => {
+          if (typeof hook.cleanup === "function") hook.cleanup();
+          hook.cleanup = fn();
+        });
+      }
+    },
+    useSyncExternalStore(subscribe, getSnapshot) {
+      const hook = nextHook(() => ({ unsub: null, subFn: null }));
+      if (hook.subFn !== subscribe) {
+        if (typeof hook.unsub === "function") hook.unsub();
+        hook.subFn = subscribe;
+        hook.unsub = subscribe(() => scheduleRender());
+      }
+      return getSnapshot();
+    }
+  };
+
+  function expandVNode(vnode, pathKey, usedKeys) {
+    if (vnode === null || vnode === undefined || typeof vnode === "boolean") return [];
+    if (Array.isArray(vnode)) {
+      const out = [];
+      vnode.forEach((item, i) => out.push(...expandVNode(item, `${pathKey}.${i}`, usedKeys)));
+      return out;
+    }
+    if (typeof vnode !== "object" || !vnode.$$vnode) {
+      return [{ kind: "text", text: String(vnode) }];
+    }
+    if (vnode.type === Fragment) {
+      const kids = vnode.props.children === undefined ? [] : Array.isArray(vnode.props.children) ? vnode.props.children : [vnode.props.children];
+      return expandVNode(kids, `${pathKey}.f`, usedKeys);
+    }
+    if (typeof vnode.type === "function") {
+      const key = `${pathKey}:${vnode.type.name || "fn"}:${vnode.props.key ?? ""}`;
+      usedKeys.add(key);
+      let inst = instances.get(key);
+      if (!inst) {
+        inst = { hooks: [], pendingEffects: [] };
+        instances.set(key, inst);
+      }
+      const prevInst = activeInstance;
+      const prevCursor = hookCursor;
+      activeInstance = inst;
+      hookCursor = 0;
+      let rendered;
+      try {
+        rendered = vnode.type(vnode.props);
+      } finally {
+        activeInstance = prevInst;
+        hookCursor = prevCursor;
+      }
+      return expandVNode(rendered, key, usedKeys);
+    }
+    const rawKids = vnode.props.children === undefined ? [] : Array.isArray(vnode.props.children) ? vnode.props.children : [vnode.props.children];
+    const children = [];
+    rawKids.forEach((child, i) => {
+      const k = child && typeof child === "object" && child.$$vnode && child.props.key !== undefined ? `k_${child.props.key}` : String(i);
+      children.push(...expandVNode(child, `${pathKey}/${vnode.type}[${k}]`, usedKeys));
+    });
+    return [{ kind: "el", tag: vnode.type, props: vnode.props, children }];
+  }
+
+  function applyProps(el, prevProps, nextProps, isSvg) {
+    const prev = prevProps || {};
+    const next = nextProps || {};
+    const listeners = el.__listeners || (el.__listeners = {});
+
+    for (const [k, oldVal] of Object.entries(prev)) {
+      if (k === "children" || k === "key" || k === "autoFocus") continue;
+      if (k in next && next[k] !== undefined) continue;
+      if (k.startsWith("on") && typeof oldVal === "function") {
+        const ev = eventNameFor(el, k);
+        if (listeners[ev]) { el.removeEventListener(ev, listeners[ev]); delete listeners[ev]; }
+      } else if (k === "style") {
+        el.removeAttribute("style");
+      } else if (k === "className") {
+        el.removeAttribute("class");
+      } else if (k === "checked" || k === "disabled" || k === "readOnly") {
+        el[k] = false;
+      } else if (k === "value") {
+        el.value = "";
+      } else {
+        el.removeAttribute(isSvg ? (SVG_ATTR_MAP[k] || k) : k);
+      }
+    }
+
+    for (const [k, val] of Object.entries(next)) {
+      if (k === "children" || k === "key" || k === "autoFocus" || val === undefined) continue;
+      if (k.startsWith("on") && typeof val === "function") {
+        const ev = eventNameFor(el, k);
+        if (listeners[ev]) el.removeEventListener(ev, listeners[ev]);
+        listeners[ev] = val;
+        el.addEventListener(ev, val);
+      } else if (k === "style" && val && typeof val === "object") {
+        const prevStyle = prev.style || {};
+        for (const sk of Object.keys(prevStyle)) {
+          if (!(sk in val)) el.style[sk] = "";
+        }
+        for (const [sk, sv] of Object.entries(val)) {
+          if (sv === undefined || sv === null) el.style[sk] = "";
+          else if (typeof sv === "number" && !UNITLESS_STYLES.has(sk)) el.style[sk] = `${sv}px`;
+          else el.style[sk] = String(sv);
+        }
+      } else if (k === "className") {
+        el.setAttribute("class", String(val));
+      } else if (k === "htmlFor") {
+        el.setAttribute("for", String(val));
+      } else if (k === "checked" || k === "disabled" || k === "readOnly") {
+        el[k] = Boolean(val);
+      } else if (k === "value") {
+        const str = val === null ? "" : String(val);
+        if (el.value !== str) el.value = str;
+      } else if (typeof val === "boolean") {
+        if (val) el.setAttribute(isSvg ? (SVG_ATTR_MAP[k] || k) : k, "");
+        else el.removeAttribute(isSvg ? (SVG_ATTR_MAP[k] || k) : k);
+      } else {
+        el.setAttribute(isSvg ? (SVG_ATTR_MAP[k] || k) : k, String(val));
+      }
+    }
+  }
+
+  function eventNameFor(el, reactProp) {
+    if (reactProp === "onChange") {
+      if (el.tagName === "INPUT" && el.type !== "checkbox" && el.type !== "radio") return "input";
+      return "change";
+    }
+    return reactProp.slice(2).toLowerCase();
+  }
+
+  function createDomNode(node, parentSvg) {
+    if (node.kind === "text") return document.createTextNode(node.text);
+    const isSvg = parentSvg || SVG_TAGS.has(node.tag);
+    const el = isSvg ? document.createElementNS(SVG_NS, node.tag) : document.createElement(node.tag);
+    el.__vtag = node.tag;
+    el.__vprops = node.props;
+    applyProps(el, null, node.props, isSvg);
+    for (const child of node.children) el.appendChild(createDomNode(child, isSvg));
+    if (node.props.autoFocus) queueMicrotask(() => el.focus?.());
+    return el;
+  }
+
+  function patchChildren(parent, nextNodes, parentSvg) {
+    const existing = Array.from(parent.childNodes);
+    const maxLen = Math.max(existing.length, nextNodes.length);
+    for (let i = 0; i < maxLen; i++) {
+      const dom = existing[i];
+      const next = nextNodes[i];
+      if (!next) {
+        if (dom) parent.removeChild(dom);
+        continue;
+      }
+      if (!dom) {
+        parent.appendChild(createDomNode(next, parentSvg));
+        continue;
+      }
+      if (next.kind === "text") {
+        if (dom.nodeType === 3) {
+          if (dom.nodeValue !== next.text) dom.nodeValue = next.text;
+        } else {
+          parent.replaceChild(document.createTextNode(next.text), dom);
+        }
+        continue;
+      }
+      if (dom.nodeType === 1 && dom.__vtag === next.tag) {
+        const isSvg = parentSvg || SVG_TAGS.has(next.tag);
+        applyProps(dom, dom.__vprops, next.props, isSvg);
+        dom.__vprops = next.props;
+        patchChildren(dom, next.children, isSvg);
+        // Re-sync <select> value after <option> children are patched
+        if (next.tag === "select" && next.props.value !== undefined) {
+          dom.value = String(next.props.value);
+        }
+      } else {
+        parent.replaceChild(createDomNode(next, parentSvg), dom);
+      }
+    }
+  }
+
+  function renderRoot(root) {
+    const usedKeys = new Set();
+    const nextNodes = expandVNode(createElement(root.Component, null), root.id, usedKeys);
+    patchChildren(root.container, nextNodes, false);
+    for (const key of usedKeys) {
+      const inst = instances.get(key);
+      if (inst && inst.pendingEffects.length > 0) {
+        const queue = inst.pendingEffects.splice(0);
+        for (const run of queue) run();
+      }
+    }
+  }
+
+  function mount(Component, container, id) {
+    const root = { Component, container, id };
+    roots.push(root);
+    renderRoot(root);
+  }
+
+  // 4. Shim DeepSeek Harness UI Primitives & ModuleLoader and boot real lib/client.js
+  const HostPrimitives = {
+    Button({ onClick, children }) {
+      return createElement("button", { type: "button", className: "dsw-btn-primary", onClick }, children);
+    },
+    Modal({ open, onClose, closeLabel, title, className, footer, children }) {
+      React.useEffect(() => {
+        if (!open) return undefined;
+        const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
+        document.addEventListener("keydown", onKey);
+        return () => document.removeEventListener("keydown", onKey);
+      }, [open, onClose]);
+      if (!open) return null;
+      return createElement("div", {
+        className: "dsw-modal-backdrop",
+        onClick: (e) => { if (e.target === e.currentTarget) onClose?.(); }
+      },
+        createElement("div", { className: `dsw-modal-panel ${className || ""}`.trim(), role: "dialog", "aria-modal": "true", "aria-label": title },
+          createElement("div", { className: "dsw-modal-head" },
+            createElement("div", { className: "dsw-modal-title" }, title),
+            createElement("button", { type: "button", className: "dsw-modal-close", "aria-label": closeLabel || "Close", onClick: onClose }, "✕")),
+          createElement("div", { className: "dsw-modal-body" }, children),
+          footer ? createElement("div", { className: "dsw-modal-foot" }, footer) : null));
+    }
+  };
+
+  const registeredSlots = {};
+  window.__ModuleLoader__ = {
+    load({ factory }) {
+      const plugin = factory((modId) => {
+        if (modId === "react") return React;
+        if (modId === "@deepseek-ai/dsh-client-ui-primitives") return HostPrimitives;
+        return null;
+      });
+      const ctx = {
+        effect(fn) {
+          const dispose = fn();
+          return typeof dispose === "function" ? dispose : () => {};
+        },
+        inject() { return { dispose() {} }; },
+        uiConversation: { events: { register() { return () => {}; } } },
+        slots: {
+          inject(_name, fn) { fn(); return { dispose() {} }; },
+          register(meta, Component) {
+            registeredSlots[meta.name] = Component;
+            return () => {};
+          }
+        }
+      };
+      plugin.apply(ctx);
+      if (registeredSlots["settings.section"]) {
+        mount(registeredSlots["settings.section"], document.getElementById("settings-root"), "settings");
+      }
+      if (registeredSlots["shell.overlay"]) {
+        mount(registeredSlots["shell.overlay"], document.getElementById("overlay-root"), "overlay");
+      }
+    }
+  };
+})();
+</script>
+<script src="/demo/client.js"></script>
+</body>
+</html>

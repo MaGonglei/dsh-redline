@@ -4376,7 +4376,7 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
       const shown = await waitFor(() => fx.dialog().tree !== null, 2000, 10);
       const tree = fx.dialog().tree;
       harness.check("the dialog opens after an install once the new copy runs", shown && tree?.type === "Modal", fx.text(tree).slice(0, 160));
-      harness.eq("the dialog speaks the panel language", tree?.props.title, "Novidades da versão 1.8.0");
+      harness.eq("the dialog speaks the panel language", tree?.props.title, "Redline — Novidades da versão 1.8.0");
       harness.eq("multi-line notes render as a list in the panel language", findElements(tree, (element) => element.type === "li").map((element) => element.props.children), ["um", "dois"]);
       harness.check("the dialog links the release page", fx.text(tree).includes("https://github.com/klaus-2/dsh-redline/releases/tag/v1.8.0"));
       harness.eq("the record is consumed", fx.localStorage.getItem("dsh-redline.update.whatsNew"), null);
@@ -4434,13 +4434,13 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
       const reopen = findByClass(fx.panel().tree, "lr-update-open")[0];
       harness.check("the row reopens the notes of the running version", reopen !== undefined, rowText(fx));
       reopen?.props.onClick();
-      harness.eq("reopening shows the running version", fx.dialog().tree?.props.title, "What's new in 1.8.0");
+      harness.eq("reopening shows the running version", fx.dialog().tree?.props.title, "Redline — What's new in 1.8.0");
     }
     {
       const current = { ok: true, current: "1.9.0", notes: { en: "- one" } };
       const fx = buildUpdate({ current, modules: PRIMITIVES, storage: { "dsh-redline.update.seen": "1.8.0" } });
       await waitFor(() => fx.dialog().tree !== null, 2000, 10);
-      harness.eq("a version newer than the seen one opens its own notes", fx.dialog().tree?.props.title, "What's new in 1.9.0");
+      harness.eq("a version newer than the seen one opens its own notes", fx.dialog().tree?.props.title, "Redline — What's new in 1.9.0");
     }
     {
       const storage = { "dsh-redline.update.whatsNew": JSON.stringify({ version: "1.9.0" }) };

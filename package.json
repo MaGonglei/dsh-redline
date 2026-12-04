@@ -38,6 +38,7 @@
   },
   "files": [
     "lib",
+    "src",
     "locale",
     "docs/assets/icon.png",
     "vendor",
@@ -54,12 +55,15 @@
     "./package.json": "./package.json"
   },
   "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
     "build": "node build-overlay.mjs",
-    "test": "node tools/test.mjs && node tools/guest-injection-check.mjs",
+    "lint": "npm run syntax && node --check server.js && node --check lib/dev-server-helpers.js",
+    "test": "node --test src/overlay/core/core.test.mjs tools/dev-server-helpers.test.mjs && node tools/guest-injection-check.mjs",
     "smoke": "node tools/smoke.mjs",
     "regression": "node tools/regression.mjs",
     "strip-comments": "node tools/strip-comments.mjs",
-    "syntax": "node --check lib/index.js && node --check lib/client.js && node --check lib/overlay.js && node --check lib/bridge.js && node --check overlay.template.js && node --check build-overlay.mjs"
+    "syntax": "node --check lib/index.js && node --check lib/client.js && node --check lib/overlay.js && node --check lib/bridge.js && node --check build-overlay.mjs"
   },
   "dsh": {
     "bundle": {

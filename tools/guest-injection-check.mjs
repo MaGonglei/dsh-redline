@@ -110,6 +110,15 @@ console.log(JSON.stringify({ ok: true, lrPort: lr.port, targetPort: TARGET_PORT 
       if (target.endsWith("/.lr/health")) return new Response(JSON.stringify({ ok: true, name: "dsh-redline", port: ready.lrPort }), { status: 200, headers: { "content-type": "application/json" } });
       if (target.endsWith("/.lr/overlay.js")) return new Response(overlaySource, { status: 200, headers: { "content-type": "text/javascript" } });
       if (target.endsWith("/.lr/bridge.js")) return new Response(bridgeSource, { status: 200, headers: { "content-type": "text/javascript" } });
+      if (target.endsWith("/.lr/settings")) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            settings: { lang: "pt", toolbarDock: "dock-top-right", drawDock: "dock-bottom-left", theme: "light", hideToolbar: false }
+          }),
+          { status: 200, headers: { "content-type": "application/json" } }
+        );
+      }
       return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
     }
   };
@@ -163,6 +172,9 @@ console.log(JSON.stringify({ ok: true, lrPort: lr.port, targetPort: TARGET_PORT 
   check("the injected bundle carries the bridge relay before the overlay",
     injected !== undefined && injected.indexOf("__LR_BRIDGE__") < injected.indexOf("__LR_LOADED__"),
     (injected ?? "").slice(0, 120));
+  check("the injected config preloads saved settings before overlay boot",
+    injected !== undefined && injected.includes('"toolbarDock":"dock-top-right"') && injected.includes('"lang":"pt"'),
+    (injected ?? "").slice(0, 260));
 
   const emptyMountModel = createMountModel();
   const emptyWebview = {

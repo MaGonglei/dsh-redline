@@ -1,0 +1,485 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+
+import { parseHotkey, normalizeEventKey, hotkeyMatches, formatHotkey, isEditableEventTarget } from "./hotkeys.js";
+import { SUPPORTED_LANGUAGES, resolveUiLanguage, dictateLocale, interpolate, createTranslator } from "./i18n.js";
+import { escapeIdent, OVERLAY_HOST_ID } from "./dom.js";
+import {
+  roundPx,
+  placePopover,
+  measureBetween,
+  toSpacing,
+  snapAngle,
+  clusterEdgePins,
+  computeDockRect,
+  pickBestDock,
+} from "./geometry.js";
+import {
+  parseColor,
+  hexOf,
+  contrastRatio,
+  proposeContrastFix,
+  proposeTargetSizeFix,
+  proposeOverflowFix,
+  applyAuditFixLive,
+  deriveAltText,
+  imageFormatHint,
+  imageScaleNote,
+  groupAuditFindings,
+} from "./color-a11y.js";
+import {
+  parseNumeric,
+  formatNumeric,
+  pxToRem,
+  remToPx,
+  isSafeCssValue,
+  cssPasteEntries,
+  parseSimpleShadow,
+  serializeSimpleShadow,
+  parseSimpleTransform,
+  serializeSimpleTransform,
+  buildCssPatch,
+  createHistoryStack,
+} from "./css-engine.js";
+import {
+  SHAPE_DEFS,
+  DRAW_COLORS,
+  DRAW_WIDTHS,
+  itemBBox,
+  itemHandles,
+  hitTestHandle,
+  hitTestDraw,
+  moveDrawItem,
+  applyResize,
+  createDrawDocument,
+  shouldShowDrawCanvas,
+  clientToPagePoint,
+} from "./draw-engine.js";
+import { capturePresetOf, shrinkScale, bufferToBase64, raceWithTimeout } from "./capture.js";
+import {
+  normalizeViewportPresets,
+  normalizeToolbarDock,
+  normalizeDrawDock,
+  normalizeTheme,
+  isOverlaySuspended,
+  hasPreloadedSettings,
+  normalizeSettingsPatch,
+  settingsEqual,
+  createStore,
+} from "./store.js";
+import {
+  HYPERFRAMES_FPS,
+  EASING,
+  hfInterpolate,
+  hfSpring,
+  PROMO_SCENES,
+  PROMO_DURATION_FRAMES,
+  TOUR_CHAPTERS,
+  resolveScene,
+  formatTimecode,
+} from "./hyperframes.js";
+
+test("hotkeys: parse, match, format, and editable target detection", () => {
+  const parsed = parseHotkey("Ctrl+Shift+K");
+  assert.deepEqual(parsed.modifiers, ["ctrl", "shift"]);
+  assert.equal(parsed.key, "k");
+
+  assert.equal(normalizeEventKey({ key: "C", code: "KeyC" }, true), "c");
+  assert.equal(hotkeyMatches({ key: "C", ctrlKey: false, shiftKey: false, altKey: false, metaKey: false }, "c"), true);
+  assert.equal(hotkeyMatches({ key: "c", ctrlKey: true, shiftKey: false, altKey: false, metaKey: false }, "c"), false);
+  assert.equal(formatHotkey("Ctrl+k"), "Ctrl+K");
+  assert.equal(formatHotkey("Escape", "Esc"), "ESC");
+  assert.equal(isEditableEventTarget({ target: { tagName: "TEXTAREA" } }), true);
+  assert.equal(isEditableEventTarget({ target: { tagName: "DIV", isContentEditable: false } }), false);
+});
+
+test("i18n: 8-language resolution, interpolation, locale parity, and translator switching", () => {
+  assert.deepEqual(SUPPORTED_LANGUAGES, ["en", "pt", "es", "fr", "de", "ja", "zh", "ru"]);
+  assert.equal(resolveUiLanguage("pt-BR"), "pt");
+  assert.equal(resolveUiLanguage("es-MX"), "es");
+  assert.equal(resolveUiLanguage("fr-CA"), "fr");
+  assert.equal(resolveUiLanguage("de-AT"), "de");
+  assert.equal(resolveUiLanguage("ja-JP"), "ja");
+  assert.equal(resolveUiLanguage("zh-CN"), "zh");
+  assert.equal(resolveUiLanguage("auto", "ru-RU"), "ru");
+  assert.equal(resolveUiLanguage("auto", "fr-FR"), "fr");
+  assert.equal(resolveUiLanguage("auto", "ko-KR"), "en");
+  assert.equal(dictateLocale("pt"), "pt-BR");
+  assert.equal(dictateLocale("es"), "es-ES");
+  assert.equal(dictateLocale("fr"), "fr-FR");
+  assert.equal(dictateLocale("de"), "de-DE");
+  assert.equal(dictateLocale("ja"), "ja-JP");
+  assert.equal(interpolate("Found {n} issues in {area}", { n: 3, area: "header" }), "Found 3 issues in header");
+
+  const t = createTranslator({ en: { hello: "Hello {name}" }, pt: { hello: "Olá {name}" }, ja: { hello: "こんにちは {name}" } }, "en");
+  assert.equal(t("hello", { name: "Ada" }), "Hello Ada");
+  t.setLang("pt");
+  assert.equal(t.getLang(), "pt");
+  assert.equal(t("hello", { name: "Ada" }), "Olá Ada");
+  t.setLang("ja");
+  assert.equal(t("hello", { name: "Ada" }), "こんにちは Ada");
+
+  // Verify all 8 shipped locale JSON files have 100% key and placeholder parity with en.json
+  const localeDir = path.resolve(import.meta.dirname, "../../../locale");
+  const localeFiles = ["en.json", "pt-BR.json", "es.json", "fr.json", "de.json", "ja.json", "zh-CN.json", "ru.json"];
+  const enBundle = JSON.parse(fs.readFileSync(path.join(localeDir, "en.json"), "utf8"));
+  const enKeys = Object.keys(enBundle).sort();
+  for (const file of localeFiles) {
+    const bundle = JSON.parse(fs.readFileSync(path.join(localeDir, file), "utf8"));
+    assert.deepEqual(Object.keys(bundle).sort(), enKeys, `Key mismatch in ${file}`);
+    for (const key of enKeys) {
+      if (typeof enBundle[key] !== "string") continue;
+      const expectedPh = [...enBundle[key].matchAll(/\{[a-zA-Z0-9_]+\}/g)].map((m) => m[0]).sort();
+      const actualPh = [...String(bundle[key]).matchAll(/\{[a-zA-Z0-9_]+\}/g)].map((m) => m[0]).sort();
+      assert.deepEqual(actualPh, expectedPh, `Placeholder mismatch for ${file}:${key}`);
+    }
+  }
+});
+
+test("dom: identifier escaping and host constant", () => {
+  assert.equal(OVERLAY_HOST_ID, "dsh-redline-host");
+  assert.equal(escapeIdent("btn-primary"), "btn-primary");
+  assert.ok(escapeIdent("123:weird").includes("\\"));
+});
+
+test("geometry: popover placement, spacing measurement, angle snap, edge clusters", () => {
+  assert.equal(roundPx(12.6), 13);
+  const pos = placePopover(
+    { left: 100, top: 100, right: 200, bottom: 150, width: 100, height: 50 },
+    { width: 300, height: 200 },
+    { width: 1200, height: 800 }
+  );
+  assert.ok(pos.left >= 8 && pos.left + 300 <= 1200);
+  assert.ok(pos.top >= 8 && pos.top + 200 <= 800);
+
+  const segs = measureBetween(
+    { left: 100, top: 100, right: 200, bottom: 160, width: 100, height: 60 },
+    { left: 240, top: 100, right: 340, bottom: 160, width: 100, height: 60 }
+  );
+  assert.ok(segs.some((s) => s.axis === "h" && s.distance === 40));
+  const sp = toSpacing(segs, { label: "card", selector: ".card" });
+  assert.equal(sp.right, 40);
+
+  const snapped = snapAngle({ x: 0, y: 0 }, { x: 100, y: 8 });
+  assert.equal(Math.round(snapped.y), 0);
+
+  const clusters = clusterEdgePins(
+    [
+      { pin: { id: "a" }, x: 200, y: -50 },
+      { pin: { id: "b" }, x: 215, y: -80 },
+      { pin: { id: "c" }, x: 1500, y: 300 },
+    ],
+    { width: 1200, height: 800 }
+  );
+  assert.equal(clusters.length, 2);
+
+  const topRight = computeDockRect("top-right", { width: 520, height: 48 }, { width: 1440, height: 900 }, 16);
+  assert.equal(topRight.top, 16);
+  assert.equal(topRight.left, 1440 - 520 - 16);
+  assert.equal(topRight.width, 520);
+
+  const clampedNarrow = computeDockRect("bottom-center", { width: 640, height: 48 }, { width: 390, height: 844 }, 16);
+  assert.equal(clampedNarrow.width, 358);
+  assert.equal(clampedNarrow.left, 16);
+
+  const snapTopLeft = pickBestDock({ x: 180, y: 50 }, { width: 500, height: 48 }, { width: 1440, height: 900 }, "bottom-center");
+  assert.equal(snapTopLeft.dock, "top-left");
+  assert.ok(snapTopLeft.magnetStrength > 0.5);
+
+  const snapBottomRight = pickBestDock({ x: 1260, y: 850 }, { width: 500, height: 48 }, { width: 1440, height: 900 }, "top-center");
+  assert.equal(snapBottomRight.dock, "bottom-right");
+  assert.ok(snapBottomRight.magnetStrength > 0.5);
+
+  // Hysteresis prevents flicker at exact midpoint between top-center and bottom-center
+  const midSnap = pickBestDock({ x: 720, y: 450 }, { width: 500, height: 48 }, { width: 1440, height: 900 }, "top-center");
+  assert.equal(midSnap.dock, "top-center");
+});
+
+test("color-a11y: color parsing, contrast ratio, WCAG auto-fix, image helpers", () => {
+  const dark = parseColor("#111216");
+  const white = parseColor("rgb(255, 255, 255)");
+  assert.equal(hexOf(parseColor("rgb(240, 77, 58)")), "#f04d3a");
+  assert.ok(contrastRatio(dark, white) > 15);
+
+  const fix = proposeContrastFix("#b8bcc4", "#ffffff", 4.5);
+  assert.ok(fix && fix.after);
+  assert.ok(contrastRatio(fix.after, "#ffffff") >= 4.5);
+
+  assert.equal(deriveAltText({ src: "https://example.com/assets/hero-checkout-banner.webp" }), "Hero checkout banner");
+  assert.equal(imageFormatHint("https://example.com/photo.avif?w=800"), "AVIF");
+  assert.equal(imageScaleNote({ w: 2400, h: 1200 }, { w: 400, h: 200 }).kind, "downscaled");
+
+  const grouped = groupAuditFindings([
+    { check: "contrast" },
+    { check: "alt" },
+    { check: "contrast" },
+  ]);
+  assert.equal(grouped[0].check, "contrast");
+  assert.equal(grouped[0].count, 2);
+  assert.equal(grouped[1].check, "alt");
+  assert.equal(grouped[1].count, 1);
+
+  const targetFix = proposeTargetSizeFix({ width: 24, height: 24 }, "inline");
+  assert.equal(targetFix.css["min-width"], "40px");
+  assert.equal(targetFix.css["min-height"], "40px");
+  assert.equal(targetFix.css.display, "inline-flex");
+
+  const overflowFix = proposeOverflowFix(42, 480, 390);
+  assert.equal(overflowFix.css["max-width"], "100%");
+  assert.equal(overflowFix.css["overflow-x"], "auto");
+
+  // Live DOM apply + revert verification
+  const styleStore = new Map();
+  const attrStore = new Map();
+  const mockEl = {
+    style: {
+      getPropertyValue: (p) => styleStore.get(p)?.val || "",
+      getPropertyPriority: (p) => styleStore.get(p)?.prio || "",
+      setProperty: (p, val, prio) => styleStore.set(p, { val, prio }),
+      removeProperty: (p) => styleStore.delete(p),
+    },
+    hasAttribute: (k) => attrStore.has(k),
+    getAttribute: (k) => (attrStore.has(k) ? attrStore.get(k) : null),
+    setAttribute: (k, v) => attrStore.set(k, v),
+    removeAttribute: (k) => attrStore.delete(k),
+  };
+  const liveCss = applyAuditFixLive(mockEl, targetFix, () => ({ getPropertyValue: () => "24px" }));
+  assert.equal(styleStore.get("min-width").val, "40px");
+  assert.equal(styleStore.get("min-width").prio, "important");
+  assert.equal(liveCss.edits["min-height"], "40px");
+  liveCss.revert();
+  assert.equal(styleStore.has("min-width"), false);
+  assert.equal(styleStore.has("min-height"), false);
+
+  const liveAlt = applyAuditFixLive(mockEl, { prop: "alt", before: "(missing)", after: "Hero banner", attr: { name: "alt", value: "Hero banner" } });
+  assert.equal(attrStore.get("alt"), "Hero banner");
+  assert.equal(liveAlt.changes[0].prop, "[alt]");
+  liveAlt.revert();
+  assert.equal(attrStore.has("alt"), false);
+});
+
+test("css-engine: numeric units, safe paste expansion, shadow/transform, patches, history", () => {
+  assert.deepEqual(parseNumeric("24px"), { num: 24, unit: "px" });
+  assert.equal(formatNumeric(1.5, "rem"), "1.5rem");
+  assert.equal(pxToRem(24, 16), 1.5);
+  assert.equal(remToPx(1.5, 16), 24);
+
+  assert.equal(isSafeCssValue("16px"), true);
+  assert.equal(isSafeCssValue("url(javascript:alert(1))"), false);
+
+  const pasted = cssPasteEntries("padding: 10px 20px; border-radius: 12px; color: #fff;");
+  const map = Object.fromEntries(pasted.map((e) => [e.prop, e.value]));
+  assert.equal(map["padding-top"], "10px");
+  assert.equal(map["padding-right"], "20px");
+  assert.equal(map["border-radius"], "12px");
+
+  const sh = parseSimpleShadow("0px 12px 28px -4px rgba(0, 0, 0, 0.35)");
+  assert.equal(sh.y, 12);
+  assert.equal(sh.blur, 28);
+  assert.ok(serializeSimpleShadow(sh).includes("28px"));
+
+  const tr = parseSimpleTransform("translate(10px, -4px) rotate(15deg) scale(1.1)");
+  assert.deepEqual(tr, { tx: 10, ty: -4, rotate: 15, scale: 1.1 });
+  assert.ok(serializeSimpleTransform(tr).includes("rotate(15deg)"));
+
+  const patchFromChanges = buildCssPatch({
+    selector: "#cta",
+    changes: [{ prop: "color", before: "#000", after: "#fff" }],
+  });
+  assert.ok(patchFromChanges.includes("#cta") && patchFromChanges.includes("color: #fff;"));
+
+  const patchFromEdits = buildCssPatch({ selector: ".card", edits: { "border-radius": "16px" } });
+  assert.ok(patchFromEdits.includes("border-radius: 16px;"));
+
+  const hist = createHistoryStack({ a: 1 });
+  hist.push({ a: 2 });
+  hist.push({ a: 3 });
+  assert.deepEqual(hist.undo(), { a: 2 });
+  assert.deepEqual(hist.redo(), { a: 3 });
+});
+
+test("draw-engine: grouped shapes, 8-point rect handles, 3-point curved arrow handles, and undo/redo", () => {
+  assert.deepEqual(
+    SHAPE_DEFS.map((s) => s.id),
+    ["line", "arrow", "rect", "ellipse", "step"]
+  );
+  assert.equal(DRAW_COLORS.length, 6);
+  assert.equal(DRAW_WIDTHS.length, 3);
+
+  const doc = createDrawDocument();
+  const rect = doc.add({ type: "rect", x: 10, y: 20, w: 100, h: 60, color: "#e11d2e", width: 3 });
+  assert.deepEqual(itemBBox(rect), { x: 10, y: 20, w: 100, h: 60 });
+  assert.deepEqual(
+    itemHandles(rect).map((h) => h.id),
+    ["nw", "ne", "se", "sw", "n", "s", "w", "e"]
+  );
+  assert.equal(hitTestHandle(rect, 110, 80), "se");
+  assert.equal(hitTestHandle(rect, 60, 20), "n");
+  assert.equal(hitTestDraw(doc.getItems(), 10, 40), 0);
+
+  const moved = moveDrawItem(rect, 15, -5);
+  assert.equal(moved.x, 25);
+  assert.equal(moved.y, 15);
+
+  const resized = applyResize(rect, "se", 160, 100);
+  assert.equal(resized.w, 150);
+  assert.equal(resized.h, 80);
+
+  const edgeResized = applyResize(rect, "e", 140, 50);
+  assert.equal(edgeResized.w, 130);
+  assert.equal(edgeResized.h, 60);
+
+  // 3-point adjustable curve on arrow (p1, mid, p2)
+  const arrow = doc.add({ type: "arrow", x1: 100, y1: 200, x2: 300, y2: 200, color: "#e11d2e", width: 3 });
+  const straightHandles = itemHandles(arrow);
+  assert.deepEqual(
+    straightHandles.map((h) => h.id),
+    ["p1", "mid", "p2"]
+  );
+  assert.deepEqual(straightHandles[1], { id: "mid", x: 200, y: 200 });
+  assert.equal(hitTestHandle(arrow, 200, 200), "mid");
+
+  // Dragging mid bends the quadratic Bezier so the curve passes through (200, 120)
+  const curved = applyResize(arrow, "mid", 200, 120);
+  assert.equal(curved.curved, true);
+  assert.equal(curved.cx, 200);
+  assert.equal(curved.cy, 40);
+  const curvedHandles = itemHandles(curved);
+  assert.deepEqual(curvedHandles[1], { id: "mid", x: 200, y: 120 });
+  assert.equal(hitTestDraw([curved], 200, 120), 0);
+
+  const movedCurve = moveDrawItem(curved, 10, -15);
+  assert.equal(movedCurve.cx, 210);
+  assert.equal(movedCurve.cy, 25);
+
+  // Direct on-canvas text item (top-left baseline, hit test, move handle)
+  const label = doc.add({ type: "text", x: 120, y: 80, text: "Check CTA", color: "#e11d2e", width: 4 });
+  const labelBox = itemBBox(label);
+  assert.equal(labelBox.x, 120);
+  assert.equal(labelBox.y, 80);
+  assert.ok(labelBox.w >= 40 && labelBox.h >= 18);
+  assert.equal(hitTestDraw([label], 135, 88), 0);
+  assert.deepEqual(
+    itemHandles(label).map((h) => h.id),
+    ["move"]
+  );
+
+  assert.equal(doc.nextStepNumber(), 1);
+  doc.add({ type: "step", x: 50, y: 50, step: 1 });
+  assert.equal(doc.nextStepNumber(), 2);
+  assert.equal(doc.undo(), true);
+  assert.equal(doc.getItems().length, 3);
+  assert.equal(doc.redo(), true);
+  assert.equal(doc.getItems().length, 4);
+
+  // Persistent canvas visibility after exiting Draw mode
+  assert.equal(shouldShowDrawCanvas({ active: true, itemCount: 0, pinsHidden: false, minimized: false }), true);
+  assert.equal(shouldShowDrawCanvas({ active: false, itemCount: 0, pinsHidden: false, minimized: false }), false);
+  assert.equal(shouldShowDrawCanvas({ active: false, itemCount: 2, pinsHidden: false, minimized: false }), true);
+  assert.equal(shouldShowDrawCanvas({ active: false, itemCount: 2, pinsHidden: true, minimized: false }), false);
+  assert.equal(shouldShowDrawCanvas({ active: true, itemCount: 2, pinsHidden: true, minimized: false }), true);
+  assert.equal(shouldShowDrawCanvas({ active: true, itemCount: 2, pinsHidden: false, minimized: true }), false);
+  assert.equal(shouldShowDrawCanvas({ active: false, itemCount: 2, pinsHidden: false, minimized: true }), false);
+
+  // Page-anchored scroll coordinate conversion
+  assert.deepEqual(clientToPagePoint(120, 85, 0, 340), { x: 120, y: 425 });
+  assert.deepEqual(clientToPagePoint(40, 60, 25, 0), { x: 65, y: 60 });
+});
+
+test("capture: presets, shrink scaling, base64, and timeout race", async () => {
+  assert.equal(capturePresetOf("crisp").scale, 2);
+  assert.equal(shrinkScale(2000, 1000, 1000), 0.5);
+  assert.equal(bufferToBase64(new Uint8Array([72, 105])), "SGk=");
+
+  const ok = await raceWithTimeout(Promise.resolve(42), 200);
+  assert.deepEqual(ok, { status: "ok", value: 42 });
+
+  const timedOut = await raceWithTimeout(new Promise(() => {}), 20);
+  assert.equal(timedOut.status, "timeout");
+});
+
+test("store: normalization, magnetic docks, ledger state, and undoable pin operations", () => {
+  assert.deepEqual(normalizeViewportPresets([1280, 390, 9999, 390]), [390, 1280]);
+  assert.equal(normalizeToolbarDock("top-right"), "top-right");
+  assert.equal(normalizeToolbarDock("dock-top-left"), "top-left");
+  assert.equal(normalizeToolbarDock("invalid"), "bottom-center");
+  assert.equal(normalizeDrawDock("dock-bottom-right"), "bottom-right");
+  assert.equal(normalizeDrawDock("left"), "top-left");
+  assert.equal(normalizeDrawDock("top"), "top-center");
+  assert.equal(normalizeDrawDock("right"), "top-right");
+  assert.equal(normalizeDrawDock("bottom"), "bottom-center");
+  assert.equal(normalizeDrawDock("invalid"), "top-center");
+  assert.equal(normalizeTheme("high-contrast"), "hc");
+  assert.equal(isOverlaySuspended({ minimized: true }), true);
+
+  const store = createStore();
+  assert.equal(store.getState().ledgerOpen, false);
+  store.upsertPin({ id: "p1", index: 1, comment: "Fix spacing" });
+  assert.equal(store.getState().pins.length, 1);
+
+  const removed = store.removePin("p1");
+  assert.equal(store.getState().pins.length, 0);
+  store.restorePin(removed.pin, removed.index);
+  assert.equal(store.getState().pins.length, 1);
+
+  // Preloaded settings detection, equality, and hideToolbar initial boot state
+  assert.equal(hasPreloadedSettings(null), false);
+  assert.equal(hasPreloadedSettings({}), false);
+  assert.equal(hasPreloadedSettings({ settings: {} }), false);
+  assert.equal(hasPreloadedSettings({ settings: { toolbarDock: "dock-top-right" } }), true);
+
+  const preloadedStore = createStore({
+    settings: { toolbarDock: "dock-top-right", drawDock: "dock-bottom-left", lang: "pt", hideToolbar: true },
+  });
+  assert.equal(preloadedStore.getState().settings.dock, "top-right");
+  assert.equal(preloadedStore.getState().settings.drawDock, "bottom-left");
+  assert.equal(preloadedStore.getState().settings.lang, "pt");
+  assert.equal(preloadedStore.getState().settings.hideToolbar, true);
+  assert.equal(preloadedStore.getState().minimized, true);
+
+  const samePatch = normalizeSettingsPatch(preloadedStore.getState().settings, {
+    toolbarDock: "dock-top-right",
+    drawDock: "dock-bottom-left",
+    lang: "pt",
+    hideToolbar: true,
+  });
+  assert.equal(settingsEqual(preloadedStore.getState().settings, samePatch), true);
+  const diffLang = normalizeSettingsPatch(preloadedStore.getState().settings, { lang: "ja" });
+  assert.equal(settingsEqual(preloadedStore.getState().settings, diffLang), false);
+});
+
+test("hyperframes: deterministic interpolation, spring physics, scenes, and timecodes", () => {
+  assert.equal(HYPERFRAMES_FPS, 30);
+  assert.equal(hfInterpolate(0, [0, 10], [0, 100]), 0);
+  assert.equal(hfInterpolate(5, [0, 10], [0, 100]), 50);
+  assert.equal(hfInterpolate(15, [0, 10], [0, 100]), 100);
+  assert.equal(hfInterpolate(-5, [0, 10], [0, 100], { extrapolateLeft: "clamp" }), 0);
+
+  const easedMid = hfInterpolate(5, [0, 10], [0, 100], { easing: EASING.easeOutCubic });
+  assert.ok(easedMid > 75 && easedMid < 95);
+
+  assert.equal(hfSpring({ frame: 0 }), 0);
+  assert.equal(hfSpring({ frame: 5, delay: 10 }), 0);
+  const sMid = hfSpring({ frame: 10, fps: 30 });
+  const sEnd = hfSpring({ frame: 60, fps: 30 });
+  assert.ok(sMid > 0.4 && sMid < 1.3);
+  assert.equal(sEnd, 1);
+
+  assert.equal(PROMO_SCENES.length, 5);
+  assert.equal(PROMO_DURATION_FRAMES, 720);
+  assert.equal(TOUR_CHAPTERS.length, 4);
+
+  const first = resolveScene(0);
+  assert.equal(first.scene.id, "hero");
+  assert.equal(first.index, 0);
+  const last = resolveScene(9999);
+  assert.equal(last.scene.id, "handoff");
+  assert.equal(last.exit, 1);
+
+  assert.equal(formatTimecode(0), "00:00.0");
+  assert.equal(formatTimecode(75, 30), "00:02.5");
+  assert.equal(formatTimecode(1800, 30), "01:00.0");
+});
+

@@ -1,0 +1,1940 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsh-redline — Hyperframes Product Tour &amp; Promo</title>
+<meta name="description" content="Remotion/Hyperframes-powered interactive product tour and 720p promo for dsh-redline (Redline Atelier).">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f6f4ef;
+    --paper-card: #ffffff;
+    --paper-sub: #edeae2;
+    --obsidian: #13151b;
+    --obsidian-surface: #1b1e26;
+    --obsidian-recessed: #0e1015;
+    --ink: #e11d2e;
+    --ink-dark: #c81424;
+    --amber: #f59e0b;
+    --emerald: #22c55e;
+    --sky: #38bdf8;
+    --line-light: rgba(20, 22, 27, 0.11);
+    --line-dark: rgba(255, 255, 255, 0.11);
+    --text-dark: #14161b;
+    --text-dim: #535865;
+    --text-light: #f3f2ee;
+    --text-light-dim: #9ba1ae;
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0d0f14;
+    color: var(--text-light);
+    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .player-shell {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  body.is-capture .player-shell {
+    padding: 0;
+    gap: 0;
+    background: var(--paper);
+  }
+  body.is-capture .transport {
+    display: none !important;
+  }
+  body.is-embed .player-shell {
+    padding: 0;
+    gap: 0;
+    background: #111319;
+  }
+
+  .stage-viewport {
+    position: relative;
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  .stage-scaler {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1280px;
+    height: 720px;
+    transform-origin: center center;
+    transform: translate(-50%, -50%);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 28px 80px -16px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+
+  body.is-capture .stage-scaler,
+  body.is-embed .stage-scaler {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* ============================================================
+     1280x720 HYPERFRAMES COMPOSITION STAGE
+     ============================================================ */
+  .hf-stage {
+    position: relative;
+    width: 1280px;
+    height: 720px;
+    overflow: hidden;
+    background: var(--paper);
+    background-image: radial-gradient(rgba(20, 22, 27, 0.065) 1.1px, transparent 0);
+    background-size: 24px 24px;
+    color: var(--text-dark);
+    user-select: none;
+  }
+
+  .hf-scene {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity, transform;
+  }
+
+  .hf-reg-mark {
+    position: absolute;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: rgba(20, 22, 27, 0.36);
+    text-transform: uppercase;
+    z-index: 35;
+  }
+  .hf-reg-tl { top: 22px; left: 28px; display: flex; align-items: center; gap: 10px; }
+  .hf-reg-tr { top: 22px; right: 28px; font-variant-numeric: tabular-nums; }
+  .hf-reg-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-dark);
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-transform: none;
+  }
+  .hf-brand-sq {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--ink), var(--ink-dark));
+    color: #fff;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 10px rgba(225, 29, 46, 0.32);
+  }
+
+  /* Global persistent bottom progress hair */
+  .hf-progress-rail {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(20, 22, 27, 0.08);
+    z-index: 60;
+  }
+  .hf-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--ink), #ff7a66);
+    transform-origin: left center;
+  }
+
+  /* ============================================================
+     SHARED REDLINE ATELIER MINI-COMPONENTS INSIDE STAGE
+     ============================================================ */
+  .hf-browser {
+    background: #ffffff;
+    border: 1px solid rgba(20, 22, 27, 0.12);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px -18px rgba(17, 20, 28, 0.22), 0 4px 16px -4px rgba(17, 20, 28, 0.08);
+    overflow: hidden;
+  }
+  .hf-browser-bar {
+    height: 36px;
+    padding: 0 14px;
+    background: #f5f3ee;
+    border-bottom: 1px solid rgba(20, 22, 27, 0.08);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .hf-dot { width: 9px; height: 9px; border-radius: 50%; }
+  .hf-dot.r { background: #ef4444; }
+  .hf-dot.y { background: #f59e0b; }
+  .hf-dot.g { background: #22c55e; }
+  .hf-url {
+    margin-left: 10px;
+    height: 22px;
+    padding: 0 10px;
+    border-radius: 6px;
+    background: rgba(20, 22, 27, 0.06);
+    color: var(--text-dim);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .hf-plan-card {
+    background: #ffffff;
+    border: 1px solid rgba(20, 22, 27, 0.1);
+    border-radius: 14px;
+    padding: 22px;
+    box-shadow: 0 10px 28px -12px rgba(17, 20, 28, 0.1);
+  }
+  .hf-plan-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(20, 22, 27, 0.08);
+  }
+  .hf-plan-h {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-dark);
+  }
+  .hf-plan-sub {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-top: 3px;
+  }
+  .hf-plan-price {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-dark);
+    font-variant-numeric: tabular-nums;
+  }
+  .hf-plan-price small { font-size: 12px; font-weight: 400; color: #767d8b; }
+  .hf-plan-rows {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hf-plan-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: #f6f4ef;
+    border: 1px solid rgba(20, 22, 27, 0.07);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .hf-plan-row span {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text-dim);
+  }
+  .hf-cta-btn {
+    margin-top: 16px;
+    height: 40px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background: var(--ink-dark);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+  }
+
+  /* Authentic Obsidian Studio Floating Dock */
+  .hf-dock {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 16px;
+    background: rgba(16, 18, 23, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 22px 52px -12px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    color: var(--text-light);
+    z-index: 42;
+    will-change: transform, opacity;
+  }
+  .hf-dock-grip {
+    width: 18px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    color: #6d7382;
+    font-size: 12px;
+    letter-spacing: -1px;
+  }
+  .hf-dock-track {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 11px;
+    background: #0d0f14;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .hf-dock-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #9ba1ae;
+  }
+  .hf-dock-btn.is-active {
+    background: var(--ink);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(225, 29, 46, 0.42);
+  }
+  .hf-dock-kbd {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    padding: 1px 4px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.12);
+    color: inherit;
+  }
+  .hf-dock-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 0 2px;
+  }
+  .hf-dock-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    color: #9ba1ae;
+    font-size: 12px;
+  }
+  .hf-dock-ico.is-active {
+    background: var(--ink);
+    color: #fff;
+  }
+  .hf-dock-count {
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    background: rgba(225, 29, 46, 0.14);
+  }
+
+  /* Animated Studio Cursor */
+  .hf-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 24px;
+    height: 24px;
+    z-index: 55;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+    will-change: transform, opacity;
+  }
+  .hf-click-ring {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    margin-left: -17px;
+    margin-top: -17px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    opacity: 0;
+    z-index: 54;
+    pointer-events: none;
+  }
+
+  /* Optical Reticle */
+  .hf-reticle {
+    position: absolute;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: rgba(225, 29, 46, 0.08);
+    box-shadow: 0 0 0 4px rgba(225, 29, 46, 0.12);
+    pointer-events: none;
+    z-index: 30;
+  }
+  .hf-reticle-tag {
+    position: absolute;
+    top: -28px;
+    left: -2px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--obsidian);
+    color: #fff;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+  }
+  .hf-reticle-tag em { color: #ff8b7d; font-style: normal; }
+
+  /* Pin Badge */
+  .hf-pin {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    border-radius: 50% 50% 50% 4px;
+    background: var(--ink);
+    color: #fff;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 8px 20px rgba(225, 29, 46, 0.45), 0 0 0 2px #fff;
+    z-index: 38;
+  }
+
+  /* Obsidian Studio Floating Card (Composer / Workbench / Audit / Handoff) */
+  .hf-panel {
+    background: rgba(19, 21, 27, 0.97);
+    color: var(--text-light);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 16px;
+    box-shadow: 0 28px 64px -14px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+  }
+  .hf-panel-head {
+    padding: 12px 15px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .hf-panel-title {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+  .hf-panel-sub {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--text-light-dim);
+  }
+  .hf-delta {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    background: rgba(225, 29, 46, 0.16);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ============================================================
+     SCENE 1: HERO & THESIS
+     ============================================================ */
+  .s1-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 68px 64px 0;
+  }
+  .s1-kicker {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-dark);
+  }
+  .s1-h1 {
+    margin-top: 14px;
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-size: 62px;
+    font-weight: 800;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-align: center;
+    color: var(--text-dark);
+  }
+  .s1-h1 .accent {
+    color: var(--ink-dark);
+    position: relative;
+    display: inline-block;
+  }
+  .s1-underline {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -4px;
+    height: 5px;
+    border-radius: 4px;
+    background: var(--ink);
+    transform-origin: left center;
+  }
+  .s1-sub {
+    margin-top: 16px;
+    font-size: 18px;
+    color: var(--text-dim);
+    text-align: center;
+    max-width: 680px;
+  }
+  .s1-stage-browser {
+    margin-top: 30px;
+    width: 920px;
+    height: 310px;
+  }
+
+  /* ============================================================
+     SCENE 2: POINT, PIN & CONTEXT HANDOFF
+     ============================================================ */
+  .s-caption {
+    position: absolute;
+    top: 54px;
+    left: 56px;
+    z-index: 25;
+  }
+  .s-caption-kicker {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-dark);
+  }
+  .s-caption-h {
+    margin-top: 4px;
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--text-dark);
+  }
+
+  .s2-browser {
+    position: absolute;
+    top: 132px;
+    left: 56px;
+    width: 660px;
+    height: 468px;
+  }
+  .s2-composer {
+    position: absolute;
+    top: 332px;
+    left: 336px;
+    width: 344px;
+    z-index: 40;
+  }
+  .s2-composer-box {
+    margin: 12px 14px;
+    padding: 10px 12px;
+    min-height: 56px;
+    border-radius: 10px;
+    background: #0e1015;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 13px;
+    line-height: 1.45;
+    color: #f3f2ee;
+  }
+  .s2-caret {
+    display: inline-block;
+    width: 2px;
+    height: 14px;
+    background: var(--ink);
+    vertical-align: middle;
+    margin-left: 2px;
+  }
+  .s2-composer-foot {
+    padding: 0 14px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .s2-btn-primary {
+    height: 30px;
+    padding: 0 13px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .s2-handoff {
+    position: absolute;
+    top: 132px;
+    right: 56px;
+    width: 472px;
+    height: 468px;
+  }
+  .s2-payload-body {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .s2-kv {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #1b1e26;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .s2-kv-k {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #8f96a6;
+  }
+  .s2-kv-v {
+    margin-top: 4px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12.5px;
+    color: #f3f2ee;
+  }
+  .s2-crop-preview {
+    margin-top: 6px;
+    height: 62px;
+    border-radius: 8px;
+    background: #f6f4ef;
+    border: 1px solid rgba(225, 29, 46, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* ============================================================
+     SCENE 3: STYLE WORKBENCH & DRAG-TO-SCRUB BOX MODEL
+     ============================================================ */
+  .s3-browser {
+    position: absolute;
+    top: 132px;
+    left: 56px;
+    width: 688px;
+    height: 468px;
+  }
+  .s3-workbench {
+    position: absolute;
+    top: 118px;
+    right: 56px;
+    width: 454px;
+  }
+  .s3-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .s3-tab {
+    height: 28px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: #9ba1ae;
+  }
+  .s3-tab.is-active {
+    background: #232734;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .s3-bm-wrap {
+    padding: 14px;
+  }
+  .s3-bm-margin {
+    border: 1.5px dashed rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.07);
+    border-radius: 12px;
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .s3-bm-pad {
+    width: 244px;
+    border: 1.5px solid rgba(34, 197, 94, 0.55);
+    background: rgba(34, 197, 94, 0.09);
+    border-radius: 10px;
+    padding: 9px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+  }
+  .s3-bm-head {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  .s3-bm-mid {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .s3-bm-cell {
+    width: 52px;
+    height: 26px;
+    border-radius: 6px;
+    background: #0e1015;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f3f2ee;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    display: grid;
+    place-items: center;
+  }
+  .s3-bm-cell.is-scrubbing {
+    border-color: var(--ink);
+    background: rgba(225, 29, 46, 0.24);
+    box-shadow: 0 0 0 3px rgba(225, 29, 46, 0.26);
+    color: #fff;
+  }
+  .s3-bm-core {
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: #0e1015;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--sky);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .s3-diff-strip {
+    margin: 0 14px 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #0e1015;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .s3-diff-old { color: #8f96a6; text-decoration: line-through; }
+  .s3-diff-new { color: #4ade80; font-weight: 600; }
+
+  /* ============================================================
+     SCENE 4: LIVE A11Y FIX & VECTOR DRAW STUDIO
+     ============================================================ */
+  .s4-browser {
+    position: absolute;
+    top: 132px;
+    left: 56px;
+    width: 700px;
+    height: 468px;
+  }
+  .s4-audit {
+    position: absolute;
+    top: 132px;
+    right: 56px;
+    width: 444px;
+  }
+  .s4-finding {
+    margin: 12px 14px;
+    padding: 13px;
+    border-radius: 12px;
+    background: #1b1e26;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .s4-finding.is-fixed {
+    border-color: rgba(34, 197, 94, 0.55);
+    background: rgba(34, 197, 94, 0.1);
+  }
+  .s4-fix-btn {
+    height: 30px;
+    padding: 0 12px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .s4-fix-btn.is-done {
+    background: rgba(34, 197, 94, 0.22);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.45);
+  }
+  .s4-draw-bar {
+    position: absolute;
+    top: 176px;
+    left: 204px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    background: rgba(16, 18, 23, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #9ba1ae;
+    font-size: 11.5px;
+    font-weight: 600;
+    z-index: 44;
+  }
+  .s4-draw-pill {
+    padding: 4px 9px;
+    border-radius: 7px;
+  }
+  .s4-draw-pill.is-active {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  /* ============================================================
+     SCENE 5: MAGNETIC DOCK + HANDOFF + CLOSING PROMO
+     ============================================================ */
+  .s5-ghost {
+    position: absolute;
+    top: 18px;
+    left: 290px;
+    width: 700px;
+    height: 46px;
+    border-radius: 16px;
+    border: 1.5px dashed rgba(225, 29, 46, 0.85);
+    background: linear-gradient(180deg, rgba(225, 29, 46, 0.14), rgba(19, 21, 27, 0.34));
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 36;
+  }
+  .s5-ghost-lbl {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    background: #13151b;
+    border: 1px solid rgba(225, 29, 46, 0.55);
+    border-radius: 6px;
+    padding: 2px 9px;
+  }
+  .s5-outro {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(760px 420px at 50% 18%, rgba(225, 29, 46, 0.22), transparent 68%),
+      #101218;
+    color: #f3f2ee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    text-align: center;
+    z-index: 50;
+  }
+  .s5-outro-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+  .s5-outro-mark {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--ink), var(--ink-dark));
+    display: grid;
+    place-items: center;
+    box-shadow: 0 18px 44px rgba(225, 29, 46, 0.46);
+  }
+  .s5-outro-sub {
+    font-size: 21px;
+    color: #c5cbd8;
+    max-width: 680px;
+  }
+  .s5-install {
+    margin-top: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 20px;
+    border-radius: 12px;
+    background: #191c24;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 16px;
+    color: #f3f2ee;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  }
+  .s5-install-prompt { color: var(--ink); font-weight: 700; }
+  .s5-caps {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12.5px;
+    color: #8f96a6;
+  }
+
+  /* ============================================================
+     INTERACTIVE HYPERFRAMES TRANSPORT BAR
+     ============================================================ */
+  .transport {
+    width: min(1280px, 100%);
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: #161922;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  body.is-embed .transport {
+    width: 100%;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+  .tr-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: #202430;
+    color: #f3f2ee;
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .tr-btn:hover { background: #2a2f3e; }
+  .tr-btn.is-primary {
+    background: var(--ink);
+    border-color: transparent;
+    color: #fff;
+  }
+  .tr-time {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: #9ba1ae;
+    font-variant-numeric: tabular-nums;
+    min-width: 112px;
+  }
+  .tr-scrub {
+    flex: 1;
+    min-width: 140px;
+    accent-color: var(--ink);
+    cursor: pointer;
+  }
+  .tr-chapters {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .tr-chap {
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #9ba1ae;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tr-chap:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+  .tr-chap.is-active {
+    background: rgba(225, 29, 46, 0.18);
+    border-color: rgba(225, 29, 46, 0.45);
+    color: #ff7a86;
+  }
+  .tr-back {
+    margin-left: auto;
+    color: #9ba1ae;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tr-back:hover { color: #fff; }
+</style>
+</head>
+<body>
+<div class="player-shell">
+  <div class="stage-viewport" id="stage-viewport">
+    <div class="stage-scaler" id="stage-scaler">
+      <div class="hf-stage" id="hf-stage">
+        <!-- Corner registration marks -->
+        <div class="hf-reg-mark hf-reg-tl" id="reg-tl">
+          <span class="hf-reg-brand">
+            <span class="hf-brand-sq">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M14 5h5v5M5 10V5h5M19 14v5h-5"/></svg>
+            </span>
+            <span>dsh-<span style="color:#c81424;">redline</span></span>
+          </span>
+          <span id="reg-chapter">01 · INTRO</span>
+        </div>
+        <div class="hf-reg-mark hf-reg-tr" id="reg-tc">00:00.0</div>
+
+        <!-- ==================== SCENE 1: HERO ==================== -->
+        <section class="hf-scene" id="scene-hero">
+          <div class="s1-wrap">
+            <div class="s1-kicker" id="s1-kicker">Redline Atelier · Visual Design Review for DeepSeek Harness</div>
+            <h1 class="s1-h1" id="s1-h1">
+              Point at any element.<br>
+              <span class="accent">Your agent fixes the code.<span class="s1-underline" id="s1-underline"></span></span>
+            </h1>
+            <p class="s1-sub" id="s1-sub">
+              Drop numbered pins, scrub live Box-Model CSS, auto-fix accessibility issues, and sketch vector callouts — shipped as structured context straight to your coding agent.
+            </p>
+            <div class="hf-browser s1-stage-browser" id="s1-browser">
+              <div class="hf-browser-bar">
+                <i class="hf-dot r"></i><i class="hf-dot y"></i><i class="hf-dot g"></i>
+                <span class="hf-url">localhost:3000/billing</span>
+              </div>
+              <div style="padding:20px 24px;display:grid;grid-template-columns:1.25fr 1fr;gap:18px;background:#faf8f4;height:274px;">
+                <div class="hf-plan-card" style="padding:18px;position:relative;">
+                  <div class="hf-plan-top">
+                    <div>
+                      <div class="hf-plan-h">Atelier Studio Team</div>
+                      <div class="hf-plan-sub">Live browser redline &amp; CSS diff handoff</div>
+                    </div>
+                    <div class="hf-plan-price">$28<small>/seat</small></div>
+                  </div>
+                  <div class="hf-plan-rows" style="margin-top:12px;">
+                    <div class="hf-plan-row"><strong>Box-Model Scrubbing</strong><span>margin · padding</span></div>
+                    <div class="hf-plan-row"><strong>Live A11y Auto-Fix</strong><span>WCAG AA · 44px</span></div>
+                  </div>
+                  <div style="position:relative;display:inline-block;">
+                    <button class="hf-cta-btn" type="button" id="s1-cta">Upgrade Workspace</button>
+                    <div class="hf-reticle" id="s1-reticle" style="left:-6px;top:10px;width:190px;height:52px;opacity:0;">
+                      <span class="hf-reticle-tag"><em>button</em>#hero-cta · 178×40</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="hf-plan-card" style="padding:18px;display:flex;flex-direction:column;justify-content:space-between;">
+                  <div>
+                    <div class="hf-plan-h" style="font-size:17px;">Release Checklist</div>
+                    <div class="hf-plan-sub">Structured DOM + screenshot payload</div>
+                  </div>
+                  <div class="hf-plan-rows">
+                    <div class="hf-plan-row"><strong>Header Rhythm</strong><span style="color:#15803d;">Ready</span></div>
+                    <div class="hf-plan-row"><strong>CTA Hover Contrast</strong><span style="color:#b45309;">In Review</span></div>
+                    <div class="hf-plan-row"><strong>Mobile Drawer Fit</strong><span style="color:#0369a1;">Verify</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SCENE 2: POINT, PIN & CONTEXT ==================== -->
+        <section class="hf-scene" id="scene-pin">
+          <div class="s-caption">
+            <div class="s-caption-kicker">01 · Point &amp; Annotate (C)</div>
+            <div class="s-caption-h">Click any element. Ship exact context.</div>
+          </div>
+
+          <div class="hf-browser s2-browser">
+            <div class="hf-browser-bar">
+              <i class="hf-dot r"></i><i class="hf-dot y"></i><i class="hf-dot g"></i>
+              <span class="hf-url">app.acme.dev/billing</span>
+            </div>
+            <div style="padding:26px;background:#faf8f4;height:432px;position:relative;">
+              <div class="hf-plan-card">
+                <div class="hf-plan-top">
+                  <div>
+                    <div class="hf-plan-h">Atelier Studio Team</div>
+                    <div class="hf-plan-sub">Unlimited browser redline sessions and instant screenshot handoff.</div>
+                  </div>
+                  <div class="hf-plan-price">$28<small>/seat</small></div>
+                </div>
+                <div class="hf-plan-rows">
+                  <div class="hf-plan-row"><strong>CSS Before/After Diff Engine</strong><span>px / rem · tokens</span></div>
+                  <div class="hf-plan-row"><strong>Optical Box-Model &amp; Alt-Measure</strong><span>margin · padding · gap</span></div>
+                  <div class="hf-plan-row"><strong>HiDPI Vector Canvas Sketches</strong><span>arrows · steps · PNG</span></div>
+                </div>
+                <div style="position:relative;display:inline-flex;align-items:center;gap:14px;">
+                  <button class="hf-cta-btn" type="button">Upgrade Workspace</button>
+                  <span style="font-size:12.5px;color:#767d8b;">Hover or force :hover</span>
+                  <div class="hf-reticle" id="s2-reticle" style="left:-6px;top:10px;width:190px;height:52px;opacity:0;">
+                    <span class="hf-reticle-tag"><em>button</em>#hero-cta-btn · 178×40</span>
+                  </div>
+                </div>
+              </div>
+              <div class="hf-pin" id="s2-pin" style="left:208px;top:296px;opacity:0;">1</div>
+            </div>
+          </div>
+
+          <!-- Authentic Obsidian Composer -->
+          <div class="hf-panel s2-composer" id="s2-composer" style="opacity:0;">
+            <div class="hf-panel-head">
+              <div>
+                <div class="hf-panel-title">Pin #1 · Comment</div>
+                <div class="hf-panel-sub">button#hero-cta-btn</div>
+              </div>
+              <span class="hf-delta">C</span>
+            </div>
+            <div class="s2-composer-box">
+              <span id="s2-typed"></span><span class="s2-caret" id="s2-caret"></span>
+            </div>
+            <div class="s2-composer-foot">
+              <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#8f96a6;">Cropped JPEG · Auto</span>
+              <span class="s2-btn-primary" id="s2-confirm-btn">✓ Confirm &amp; Pin</span>
+            </div>
+          </div>
+
+          <!-- Agent Handoff Panel -->
+          <div class="hf-panel s2-handoff" id="s2-handoff" style="opacity:0;">
+            <div class="hf-panel-head">
+              <div>
+                <div class="hf-panel-title">Agent Handoff Payload</div>
+                <div class="hf-panel-sub">DeepSeek Harness · Structured Snapshot</div>
+              </div>
+              <span class="hf-delta" id="s2-handoff-badge" style="color:#4ade80;background:rgba(34,197,94,0.16);">1 PIN</span>
+            </div>
+            <div class="s2-payload-body">
+              <div class="s2-kv" id="s2-kv-1">
+                <div class="s2-kv-k">Target Selector &amp; Role</div>
+                <div class="s2-kv-v">button#hero-cta-btn · role="button"</div>
+              </div>
+              <div class="s2-kv" id="s2-kv-2">
+                <div class="s2-kv-k">Comment</div>
+                <div class="s2-kv-v" style="font-family:'DM Sans',sans-serif;">“Raise hover contrast &amp; tighten card padding”</div>
+              </div>
+              <div class="s2-kv" id="s2-kv-3">
+                <div class="s2-kv-k">Cropped Context Screenshot (240×110 JPEG)</div>
+                <div class="s2-crop-preview">
+                  <span class="hf-cta-btn" style="margin-top:0;height:32px;font-size:12px;padding:0 14px;">Upgrade Workspace</span>
+                  <span class="hf-pin" style="width:20px;height:20px;font-size:10px;right:18px;top:8px;">1</span>
+                </div>
+              </div>
+              <div class="s2-kv" id="s2-kv-4" style="border-color:rgba(34,197,94,0.35);background:rgba(34,197,94,0.08);">
+                <div class="s2-kv-k" style="color:#86efac;">Handoff Status</div>
+                <div class="s2-kv-v" style="color:#d1fae5;">Attached to next prompt → Agent edits exact component</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SCENE 3: STYLE WORKBENCH & BOX MODEL SCRUB ==================== -->
+        <section class="hf-scene" id="scene-style">
+          <div class="s-caption">
+            <div class="s-caption-kicker">02 · Style Workbench (V)</div>
+            <div class="s-caption-h">Scrub Box Model &amp; CSS live — capture exact diffs.</div>
+          </div>
+
+          <div class="hf-browser s3-browser">
+            <div class="hf-browser-bar">
+              <i class="hf-dot r"></i><i class="hf-dot y"></i><i class="hf-dot g"></i>
+              <span class="hf-url">app.acme.dev/billing · Live CSS Preview</span>
+            </div>
+            <div style="padding:26px;background:#faf8f4;height:432px;display:flex;align-items:flex-start;justify-content:center;">
+              <div class="hf-plan-card" id="s3-live-card" style="width:100%;transition:none;border-color:rgba(225,29,46,0.55);box-shadow:0 0 0 3px rgba(225,29,46,0.12),0 14px 34px -12px rgba(17,20,28,0.14);">
+                <div class="hf-plan-top">
+                  <div>
+                    <div class="hf-plan-h">Atelier Studio Team</div>
+                    <div class="hf-plan-sub">Live padding &amp; radius preview directly on DOM</div>
+                  </div>
+                  <div class="hf-plan-price">$28<small>/seat</small></div>
+                </div>
+                <div class="hf-plan-rows">
+                  <div class="hf-plan-row"><strong>CSS Before/After Diff Engine</strong><span>px / rem · tokens</span></div>
+                  <div class="hf-plan-row"><strong>Drag-to-Scrub Box Model</strong><span id="s3-card-badge" style="color:#c81424;font-weight:700;">padding-top: 12px</span></div>
+                </div>
+                <button class="hf-cta-btn" id="s3-live-btn" type="button">Upgrade Workspace</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Authentic Style Workbench -->
+          <div class="hf-panel s3-workbench" id="s3-workbench">
+            <div class="hf-panel-head">
+              <div>
+                <div class="hf-panel-title">Style Workbench</div>
+                <div class="hf-panel-sub">article#billing-card</div>
+              </div>
+              <span class="hf-delta" id="s3-delta">0 Δ</span>
+            </div>
+            <div class="s3-tabs">
+              <span class="s3-tab">Visual</span>
+              <span class="s3-tab is-active">Layout</span>
+              <span class="s3-tab">Type &amp; FX</span>
+            </div>
+            <div class="s3-bm-wrap">
+              <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#8f96a6;letter-spacing:0.08em;margin-bottom:8px;">INTERACTIVE BOX MODEL · DRAG TO SCRUB</div>
+              <div class="s3-bm-margin">
+                <div class="s3-bm-head" style="color:#fbbf24;"><span>MARGIN (PX)</span><span>⇄</span></div>
+                <div class="s3-bm-cell">0</div>
+                <div class="s3-bm-mid">
+                  <div class="s3-bm-cell">0</div>
+                  <div class="s3-bm-pad">
+                    <div class="s3-bm-head" style="color:#4ade80;"><span>PADDING (PX)</span><span>⇄</span></div>
+                    <div class="s3-bm-cell" id="s3-pad-top">12</div>
+                    <div class="s3-bm-mid">
+                      <div class="s3-bm-cell">22</div>
+                      <div class="s3-bm-core" id="s3-core">636×284</div>
+                      <div class="s3-bm-cell">22</div>
+                    </div>
+                    <div class="s3-bm-cell">22</div>
+                  </div>
+                  <div class="s3-bm-cell">0</div>
+                </div>
+                <div class="s3-bm-cell">0</div>
+              </div>
+            </div>
+            <div class="s3-diff-strip">
+              <div style="color:#8f96a6;font-size:10px;letter-spacing:0.06em;">LIVE CSS PATCH</div>
+              <div>padding-top: <span class="s3-diff-old">12px</span> → <span class="s3-diff-new" id="s3-diff-pad">12px</span></div>
+              <div>border-radius: <span class="s3-diff-old">14px</span> → <span class="s3-diff-new" id="s3-diff-rad">14px</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SCENE 4: LIVE A11Y FIX & VECTOR DRAW ==================== -->
+        <section class="hf-scene" id="scene-audit-draw">
+          <div class="s-caption">
+            <div class="s-caption-kicker" id="s4-kicker">03 · Live A11y Audit (A) &amp; Vector Draw (D)</div>
+            <div class="s-caption-h" id="s4-title">Repair WCAG contrast live. Sketch directly on canvas.</div>
+          </div>
+
+          <!-- Floating Grouped Draw Studio Bar (visible in Beat B) -->
+          <div class="s4-draw-bar" id="s4-draw-bar" style="opacity:0;">
+            <span class="s4-draw-pill">Brush</span>
+            <span class="s4-draw-pill is-active">Shapes · Curved Arrow ▾</span>
+            <span class="s4-draw-pill" id="s4-text-pill">Text</span>
+            <span class="s4-draw-pill">Step 1</span>
+            <span class="s4-draw-pill">Undo</span>
+          </div>
+
+          <div class="hf-browser s4-browser">
+            <div class="hf-browser-bar">
+              <i class="hf-dot r"></i><i class="hf-dot y"></i><i class="hf-dot g"></i>
+              <span class="hf-url">app.acme.dev/a11y-lab</span>
+            </div>
+            <div style="padding:28px;background:#faf8f4;height:432px;position:relative;display:flex;flex-direction:column;gap:18px;">
+              <div class="hf-plan-card" id="s4-caption-card" style="padding:20px;position:relative;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div class="hf-plan-h" style="font-size:18px;">Billing Disclaimer Caption</div>
+                  <span id="s4-wcag-pill" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(225,29,46,0.14);color:#c81424;">2.1:1 · AA FAIL</span>
+                </div>
+                <p id="s4-contrast-text" style="margin-top:10px;font-size:15px;line-height:1.55;color:#b8bcc4;">
+                  Seats renew automatically each billing cycle. Volume discounts apply immediately when adding more than 10 reviewers.
+                </p>
+              </div>
+
+              <div class="hf-plan-card" style="padding:18px;display:flex;align-items:center;justify-content:space-between;">
+                <div>
+                  <div class="hf-plan-h" style="font-size:16px;">Compact Info Control</div>
+                  <div class="hf-plan-sub">Touch target guideline ≥ 40×40px</div>
+                </div>
+                <div id="s4-target-btn" style="width:26px;height:26px;border-radius:8px;background:#edeae2;border:1px solid rgba(20,22,27,0.2);display:grid;place-items:center;font-weight:700;font-size:13px;">i</div>
+              </div>
+
+              <!-- Live Vector Draw SVG Overlay (3-point curved arrow + direct canvas text) -->
+              <svg id="s4-draw-svg" viewBox="0 0 700 432" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:20;">
+                <path id="s4-arrow-path" d="M 145 352 Q 290 250 488 292" fill="none" stroke="#e11d2e" stroke-width="4" stroke-linecap="round" stroke-dasharray="420" stroke-dashoffset="420"/>
+                <polygon id="s4-arrow-head" points="496,294 475,281 479,303" fill="#e11d2e" opacity="0"/>
+                <!-- 3-point editable handles -->
+                <g id="s4-handles" opacity="0">
+                  <line x1="145" y1="352" x2="290" y2="250" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/>
+                  <line x1="290" y1="250" x2="488" y2="292" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 4"/>
+                  <circle cx="145" cy="352" r="6" fill="#ffffff" stroke="#e11d2e" stroke-width="2.5"/>
+                  <circle cx="290" cy="250" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2.5"/>
+                  <circle cx="488" cy="292" r="6" fill="#ffffff" stroke="#e11d2e" stroke-width="2.5"/>
+                </g>
+              </svg>
+
+              <!-- Direct On-Canvas Text Tool preview -->
+              <div id="s4-canvas-text" style="position:absolute;left:224px;top:350px;font-family:'Bricolage Grotesque',sans-serif;font-size:19px;font-weight:700;color:#c81424;background:rgba(255,255,255,0.92);padding:2px 9px;border-radius:6px;border:1.5px dashed rgba(225,29,46,0.65);opacity:0;z-index:24;">
+                <span id="s4-text-val"></span><span class="s2-caret" style="height:17px;"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- A11y Audit Drawer -->
+          <div class="hf-panel s4-audit" id="s4-audit">
+            <div class="hf-panel-head">
+              <div>
+                <div class="hf-panel-title">A11y &amp; Overflow Audit</div>
+                <div class="hf-panel-sub">Responsive live page scan</div>
+              </div>
+              <span class="hf-delta" id="s4-audit-count">2 FOUND</span>
+            </div>
+            <div class="s4-finding" id="s4-find-1">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:13px;font-weight:700;">Low Text Contrast</span>
+                <span id="s4-ratio" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#fbbf24;">2.1:1 → 6.2:1</span>
+              </div>
+              <div style="font-size:12px;color:#9ba1ae;">p#disclaimer-caption fails WCAG AA normal text (min 4.5:1)</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#8f96a6;">#b8bcc4 → #3f4552</span>
+                <span class="s4-fix-btn" id="s4-fix-btn">Fix &amp; Pin</span>
+              </div>
+            </div>
+            <div class="s4-finding" id="s4-find-2">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:13px;font-weight:700;">Small Tap Target</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#38bdf8;">26×26 → 40×40</span>
+              </div>
+              <div style="font-size:12px;color:#9ba1ae;">button#info-ctrl below 40px accessible touch target</div>
+              <div style="display:flex;justify-content:flex-end;">
+                <span class="s4-fix-btn" id="s4-fix-btn-2">Fix &amp; Pin</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== SCENE 5: MAGNETIC DOCK + HANDOFF + OUTRO ==================== -->
+        <section class="hf-scene" id="scene-handoff">
+          <div class="s-caption" id="s5-caption" style="top:102px;">
+            <div class="s-caption-kicker">04 · Magnetic Dock &amp; Agent Handoff</div>
+            <div class="s-caption-h">Dock anywhere. Send everything in one prompt.</div>
+          </div>
+
+          <!-- Frosted Glass Magnetic Landing Silhouette -->
+          <div class="s5-ghost" id="s5-ghost" style="opacity:0;">
+            <span class="s5-ghost-lbl">Top Center</span>
+          </div>
+          <svg id="s5-tether" viewBox="0 0 1280 720" style="position:absolute;inset:0;width:1280px;height:720px;pointer-events:none;z-index:35;opacity:0;">
+            <line id="s5-tether-line" x1="640" y1="360" x2="640" y2="41" stroke="#e11d2e" stroke-width="1.6" stroke-dasharray="5 5"/>
+            <circle cx="640" cy="41" r="4" fill="#e11d2e"/>
+          </svg>
+
+          <!-- Unified Handoff Summary Strip -->
+          <div class="hf-panel" id="s5-summary" style="position:absolute;left:190px;top:226px;width:900px;padding:24px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,0.1);">
+              <div>
+                <div class="hf-panel-title" style="font-size:19px;">Ready for DeepSeek Harness Agent</div>
+                <div class="hf-panel-sub" style="margin-top:3px;">4 structured review items bundled into your next message</div>
+              </div>
+              <span class="s2-btn-primary" style="height:36px;padding:0 16px;font-size:13px;">Dispatch to Agent →</span>
+            </div>
+            <div style="margin-top:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+              <div class="s2-kv">
+                <div class="s2-kv-k" style="color:#ff8b7d;">Pin #1 · Comment</div>
+                <div class="s2-kv-v" style="font-size:12px;">button#hero-cta-btn + cropped JPEG</div>
+              </div>
+              <div class="s2-kv">
+                <div class="s2-kv-k" style="color:#38bdf8;">Style Diff · 2 Δ</div>
+                <div class="s2-kv-v" style="font-size:12px;">padding-top: 28px · radius: 18px</div>
+              </div>
+              <div class="s2-kv">
+                <div class="s2-kv-k" style="color:#4ade80;">A11y Live Fix</div>
+                <div class="s2-kv-v" style="font-size:12px;">WCAG AA 6.2:1 + 40×40 target</div>
+              </div>
+              <div class="s2-kv">
+                <div class="s2-kv-k" style="color:#fbbf24;">Vector Sketch</div>
+                <div class="s2-kv-v" style="font-size:12px;">3-pt arrow + canvas note PNG</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Closing Promo Title Card -->
+          <div class="s5-outro" id="s5-outro" style="opacity:0;">
+            <div class="s5-outro-brand" id="s5-outro-brand">
+              <span class="s5-outro-mark">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M14 5h5v5M5 10V5h5M19 14v5h-5"/></svg>
+              </span>
+              <span>dsh-<span style="color:#e11d2e;">redline</span></span>
+            </div>
+            <div class="s5-outro-sub">Visual design review that ships straight to your coding agent.</div>
+            <div class="s5-install">
+              <span class="s5-install-prompt">$</span>
+              <span>dsh plugin --profile web add dsh-redline</span>
+            </div>
+            <div class="s5-caps">
+              <span>Numbered Pins</span><span>·</span>
+              <span>Live Box-Model Scrub</span><span>·</span>
+              <span>1-Click A11y Fixes</span><span>·</span>
+              <span>Vector Draw Studio</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Persistent Floating Studio Dock (positioned per scene) -->
+        <div class="hf-dock" id="hf-dock" style="left:290px;top:654px;width:700px;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="hf-dock-grip">⋮⋮</span>
+            <span class="hf-brand-sq" style="width:24px;height:24px;">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5M14 5h5v5M5 10V5h5M19 14v5h-5"/></svg>
+            </span>
+            <div class="hf-dock-track">
+              <span class="hf-dock-btn" id="dk-comment">Comment <span class="hf-dock-kbd">C</span></span>
+              <span class="hf-dock-btn" id="dk-style">Style <span class="hf-dock-kbd">V</span></span>
+              <span class="hf-dock-btn" id="dk-draw">Draw <span class="hf-dock-kbd">D</span></span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <span class="hf-dock-sep"></span>
+            <span class="hf-dock-ico" title="Group">⊞</span>
+            <span class="hf-dock-ico" title="Ruler">⌖</span>
+            <span class="hf-dock-ico" id="dk-audit" title="A11y Audit">✓</span>
+            <span class="hf-dock-count" id="dk-count">≡ 0</span>
+          </div>
+        </div>
+
+        <!-- Animated Pointer & Click Ring -->
+        <div class="hf-click-ring" id="hf-ring"></div>
+        <svg class="hf-cursor" id="hf-cursor" viewBox="0 0 24 24" fill="none" style="opacity:0;">
+          <path d="M4 3L19 12.2L12.1 13.7L9.3 20.4L4 3Z" fill="#13151b" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>
+
+        <!-- Bottom Timeline Hairline -->
+        <div class="hf-progress-rail"><div class="hf-progress-fill" id="hf-progress"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Hyperframes Transport Bar -->
+  <div class="transport" id="transport">
+    <button class="tr-btn is-primary" id="btn-play" type="button">Pause</button>
+    <button class="tr-btn" id="btn-replay" type="button">Replay</button>
+    <span class="tr-time" id="tr-time">00:00.0 / 00:24.0</span>
+    <input class="tr-scrub" id="tr-scrub" type="range" min="0" max="719" value="0" aria-label="Seek timeline">
+    <div class="tr-chapters" id="tr-chapters"></div>
+    <a class="tr-back" id="tr-back" href="/">← Live Playground</a>
+  </div>
+</div>
+
+<script type="module">
+  const params = new URLSearchParams(window.location.search);
+  const isCapture = params.get("capture") === "1";
+  const isEmbed = params.get("embed") === "1";
+  if (isCapture) document.body.classList.add("is-capture");
+  if (isEmbed) {
+    document.body.classList.add("is-embed");
+    document.getElementById("tr-back").style.display = "none";
+  }
+
+  // Deterministic Hyperframes primitives (synchronized with src/overlay/core/hyperframes.js)
+  const FPS = 30;
+  const SCENES = [
+    { id: "hero", label: "01 Intro", from: 0, duration: 110 },
+    { id: "pin", label: "02 Pin", from: 110, duration: 155 },
+    { id: "style", label: "03 Style", from: 265, duration: 160 },
+    { id: "audit-draw", label: "04 A11y & Draw", from: 425, duration: 160 },
+    { id: "handoff", label: "05 Handoff", from: 585, duration: 135 },
+  ];
+  const DURATION = 720;
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOutCubic = (t) => {
+    const x = clamp(t, 0, 1);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  };
+
+  function interpolate(frame, inRange, outRange, easing = (t) => t) {
+    if (frame <= inRange[0]) return outRange[0];
+    if (frame >= inRange[inRange.length - 1]) return outRange[outRange.length - 1];
+    for (let i = 0; i < inRange.length - 1; i += 1) {
+      if (frame >= inRange[i] && frame <= inRange[i + 1]) {
+        const span = inRange[i + 1] - inRange[i] || 1;
+        const t = easing(clamp((frame - inRange[i]) / span, 0, 1));
+        return outRange[i] + t * (outRange[i + 1] - outRange[i]);
+      }
+    }
+    return outRange[outRange.length - 1];
+  }
+
+  function spring(frame, delay = 0, damping = 16, stiffness = 175) {
+    const lf = frame - delay;
+    if (lf <= 0) return 0;
+    const t = lf / FPS;
+    const w0 = Math.sqrt(stiffness);
+    const z = damping / (2 * w0);
+    if (z < 1) {
+      const wd = w0 * Math.sqrt(1 - z * z);
+      const env = Math.exp(-z * w0 * t);
+      return 1 - env * (Math.cos(wd * t) + ((z * w0) / wd) * Math.sin(wd * t));
+    }
+    return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
+  }
+
+  function fmtTime(f) {
+    const s = Math.max(0, f / FPS);
+    return `00:${s.toFixed(1).padStart(4, "0")}`;
+  }
+
+  // Responsive scaler keeping exact 1280x720 aspect without distortion
+  const viewportEl = document.getElementById("stage-viewport");
+  const scalerEl = document.getElementById("stage-scaler");
+  function fitStage() {
+    if (isCapture) {
+      scalerEl.style.transform = "translate(-50%, -50%)";
+      return;
+    }
+    const r = viewportEl.getBoundingClientRect();
+    const scale = Math.min(r.width / 1280, r.height / 720, 1);
+    scalerEl.style.transform = `translate(-50%, -50%) scale(${scale.toFixed(4)})`;
+  }
+  new ResizeObserver(fitStage).observe(viewportEl);
+  window.addEventListener("resize", fitStage);
+  fitStage();
+
+  // DOM Handles
+  const $ = (id) => document.getElementById(id);
+  const sceneEls = {
+    hero: $("scene-hero"),
+    pin: $("scene-pin"),
+    style: $("scene-style"),
+    "audit-draw": $("scene-audit-draw"),
+    handoff: $("scene-handoff"),
+  };
+  const dockEl = $("hf-dock");
+  const cursorEl = $("hf-cursor");
+  const ringEl = $("hf-ring");
+  const progressEl = $("hf-progress");
+  const regChapter = $("reg-chapter");
+  const regTc = $("reg-tc");
+  const regTl = $("reg-tl");
+
+  const dkComment = $("dk-comment");
+  const dkStyle = $("dk-style");
+  const dkDraw = $("dk-draw");
+  const dkAudit = $("dk-audit");
+  const dkCount = $("dk-count");
+
+  const trTime = $("tr-time");
+  const trScrub = $("tr-scrub");
+  const btnPlay = $("btn-play");
+  const btnReplay = $("btn-replay");
+  const trChapters = $("tr-chapters");
+
+  const chapBtns = SCENES.map((s) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tr-chap";
+    b.textContent = s.label;
+    b.addEventListener("click", () => {
+      seek(s.from + 4);
+    });
+    trChapters.appendChild(b);
+    return b;
+  });
+
+  function setDockActive(mode, count) {
+    dkComment.classList.toggle("is-active", mode === "comment");
+    dkStyle.classList.toggle("is-active", mode === "style");
+    dkDraw.classList.toggle("is-active", mode === "draw");
+    dkAudit.classList.toggle("is-active", mode === "audit");
+    dkCount.textContent = `≡ ${count}`;
+  }
+
+  function setCursor(x, y, visible = true, clickPulse = 0) {
+    cursorEl.style.opacity = visible ? "1" : "0";
+    cursorEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+    if (clickPulse > 0 && clickPulse < 1) {
+      ringEl.style.opacity = String((1 - clickPulse).toFixed(2));
+      ringEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${(0.5 + clickPulse * 1.15).toFixed(2)})`;
+    } else {
+      ringEl.style.opacity = "0";
+    }
+  }
+
+  const PIN_COMMENT = "Raise hover contrast & tighten card padding";
+  const CANVAS_NOTE = "Align baseline";
+
+  function renderFrame(rawFrame) {
+    const frame = clamp(Math.round(rawFrame), 0, DURATION - 1);
+    const pct = (frame / (DURATION - 1)) * 100;
+    progressEl.style.width = `${pct.toFixed(2)}%`;
+    regTc.textContent = fmtTime(frame);
+    trTime.textContent = `${fmtTime(frame)} / 00:24.0`;
+    trScrub.value = String(frame);
+
+    let activeIdx = 0;
+    for (let i = 0; i < SCENES.length; i += 1) {
+      const s = SCENES[i];
+      if (frame >= s.from && frame < s.from + s.duration) {
+        activeIdx = i;
+      }
+      const inOp = interpolate(frame, [s.from, s.from + 12], [0, 1], easeOutCubic);
+      const outOp = i === SCENES.length - 1 ? 1 : interpolate(frame, [s.from + s.duration - 10, s.from + s.duration], [1, 0], easeInOutCubic);
+      const op = frame >= s.from && frame < s.from + s.duration ? Math.min(inOp, outOp) : 0;
+      sceneEls[s.id].style.opacity = op.toFixed(3);
+    }
+
+    regChapter.textContent = SCENES[activeIdx].label.toUpperCase();
+    chapBtns.forEach((b, i) => b.classList.toggle("is-active", i === activeIdx));
+
+    // Default dock placement & visibility
+    dockEl.style.opacity = "1";
+    dockEl.style.transform = "translate3d(0, 0, 0) scale(1)";
+    regTl.style.opacity = "1";
+    regTc.style.opacity = "1";
+
+    // ============ SCENE 1: HERO (0..109) ============
+    if (activeIdx === 0) {
+      const lf = frame;
+      const kSp = spring(lf, 2, 16, 170);
+      const hSp = spring(lf, 8, 15, 160);
+      const uSp = interpolate(lf, [22, 46], [0, 1], easeOutCubic);
+      const bSp = spring(lf, 24, 17, 150);
+      const dSp = spring(lf, 42, 14, 170);
+      const retOp = interpolate(lf, [58, 74], [0, 1], easeOutCubic);
+
+      $("s1-kicker").style.opacity = clamp(kSp, 0, 1).toFixed(2);
+      $("s1-h1").style.transform = `translate3d(0, ${((1 - hSp) * 26).toFixed(1)}px, 0)`;
+      $("s1-h1").style.opacity = clamp(hSp, 0, 1).toFixed(2);
+      $("s1-underline").style.transform = `scaleX(${uSp.toFixed(3)})`;
+      $("s1-sub").style.opacity = interpolate(lf, [16, 34], [0, 1], easeOutCubic).toFixed(2);
+      $("s1-browser").style.transform = `translate3d(0, ${((1 - bSp) * 44).toFixed(1)}px, 0) scale(${(0.96 + bSp * 0.04).toFixed(3)})`;
+      $("s1-browser").style.opacity = clamp(bSp, 0, 1).toFixed(2);
+      $("s1-reticle").style.opacity = retOp.toFixed(2);
+
+      dockEl.style.transform = `translate3d(0, ${((1 - dSp) * 76).toFixed(1)}px, 0)`;
+      dockEl.style.opacity = clamp(dSp, 0, 1).toFixed(2);
+      setDockActive("comment", 0);
+
+      const cx = interpolate(lf, [44, 72], [580, 315], easeInOutCubic);
+      const cy = interpolate(lf, [44, 72], [620, 560], easeInOutCubic);
+      setCursor(cx, cy, lf >= 44, 0);
+    }
+
+    // ============ SCENE 2: POINT, PIN & CONTEXT (110..264) ============
+    else if (activeIdx === 1) {
+      const lf = frame - 110;
+      setDockActive("comment", lf >= 106 ? 1 : 0);
+
+      const cx = interpolate(lf, [0, 32, 92, 108], [620, 178, 178, 598], easeInOutCubic);
+      const cy = interpolate(lf, [0, 32, 92, 108], [210, 446, 446, 488], easeInOutCubic);
+      const click1 = lf >= 34 && lf <= 48 ? (lf - 34) / 14 : 0;
+      const click2 = lf >= 108 && lf <= 122 ? (lf - 108) / 14 : 0;
+      setCursor(cx, cy, true, click1 || click2);
+
+      $("s2-reticle").style.opacity = interpolate(lf, [22, 34], [0, 1], easeOutCubic).toFixed(2);
+
+      const pinSp = spring(lf, 35, 13, 210);
+      $("s2-pin").style.opacity = clamp(pinSp, 0, 1).toFixed(2);
+      $("s2-pin").style.transform = `scale(${(0.4 + pinSp * 0.6).toFixed(3)})`;
+
+      const compIn = spring(lf, 40, 15, 185);
+      const compOut = interpolate(lf, [112, 126], [1, 0], easeInOutCubic);
+      const compOp = clamp(compIn, 0, 1) * compOut;
+      $("s2-composer").style.opacity = compOp.toFixed(2);
+      $("s2-composer").style.transform = `translate3d(0, ${((1 - compIn) * 18).toFixed(1)}px, 0) scale(${(0.95 + compIn * 0.05).toFixed(3)})`;
+
+      const chars = Math.floor(interpolate(lf, [48, 96], [0, PIN_COMMENT.length]));
+      $("s2-typed").textContent = PIN_COMMENT.slice(0, chars);
+      $("s2-caret").style.opacity = lf % 16 < 10 ? "1" : "0";
+      $("s2-confirm-btn").style.transform = lf >= 107 && lf <= 114 ? "scale(0.94)" : "scale(1)";
+
+      const handSp = spring(lf, 46, 16, 175);
+      $("s2-handoff").style.opacity = clamp(handSp, 0, 1).toFixed(2);
+      $("s2-handoff").style.transform = `translate3d(${((1 - handSp) * 28).toFixed(1)}px, 0, 0)`;
+
+      const kvDelays = [52, 62, 108, 116];
+      ["s2-kv-1", "s2-kv-2", "s2-kv-3", "s2-kv-4"].forEach((id, i) => {
+        const sp = spring(lf, kvDelays[i], 16, 180);
+        $(id).style.opacity = clamp(sp, 0, 1).toFixed(2);
+        $(id).style.transform = `translate3d(0, ${((1 - sp) * 12).toFixed(1)}px, 0)`;
+      });
+    }
+
+    // ============ SCENE 3: STYLE WORKBENCH & DRAG-TO-SCRUB (265..424) ============
+    else if (activeIdx === 2) {
+      const lf = frame - 265;
+      setDockActive("style", 1);
+
+      const wbSp = spring(lf, 6, 16, 175);
+      $("s3-workbench").style.opacity = clamp(wbSp, 0, 1).toFixed(2);
+      $("s3-workbench").style.transform = `translate3d(${((1 - wbSp) * 28).toFixed(1)}px, 0, 0)`;
+
+      // Cursor moves to padding-top cell (x=996, y=354), scrubs right -> +105px (12 -> 28px), then settles
+      const scrubbing = lf >= 36 && lf <= 114;
+      const cx = interpolate(lf, [0, 34, 114, 140], [640, 996, 1104, 1040], easeInOutCubic);
+      const cy = interpolate(lf, [0, 34, 114, 140], [520, 354, 354, 386], easeInOutCubic);
+      setCursor(cx, cy, true, 0);
+
+      const padTop = Math.round(interpolate(lf, [38, 112], [12, 28], easeInOutCubic));
+      const radius = Math.round(interpolate(lf, [54, 112], [14, 22], easeInOutCubic));
+      const cardHeight = 284 + (padTop - 12);
+      const deltas = padTop > 12 ? (radius > 14 ? 2 : 1) : 0;
+
+      $("s3-pad-top").textContent = String(padTop);
+      $("s3-pad-top").classList.toggle("is-scrubbing", scrubbing);
+      $("s3-core").textContent = `636×${cardHeight}`;
+      $("s3-delta").textContent = `${deltas} Δ`;
+      $("s3-diff-pad").textContent = `${padTop}px`;
+      $("s3-diff-rad").textContent = `${radius}px`;
+      $("s3-card-badge").textContent = `padding-top: ${padTop}px · radius: ${radius}px`;
+
+      // Apply live CSS changes visually onto the card!
+      const liveCard = $("s3-live-card");
+      liveCard.style.paddingTop = `${padTop + 10}px`;
+      liveCard.style.borderRadius = `${radius}px`;
+      $("s3-live-btn").style.borderRadius = `${Math.max(10, radius - 4)}px`;
+    }
+
+    // ============ SCENE 4: LIVE A11Y FIX & VECTOR DRAW (425..584) ============
+    else if (activeIdx === 3) {
+      const lf = frame - 425;
+      const beatB = lf >= 82;
+      setDockActive(beatB ? "draw" : "audit", lf >= 44 ? 2 : 1);
+
+      // Beat A: A11y Audit & Live Contrast Fix (lf 0..81)
+      const auditOp = beatB ? interpolate(lf, [82, 94], [1, 0.2], easeInOutCubic) : spring(lf, 4, 16, 180);
+      $("s4-audit").style.opacity = clamp(auditOp, 0, 1).toFixed(2);
+      $("s4-audit").style.transform = `translate3d(${((1 - clamp(spring(lf, 4, 16, 180), 0, 1)) * 28).toFixed(1)}px, 0, 0)`;
+
+      const fixed1 = lf >= 44;
+      const fixed2 = lf >= 64;
+      $("s4-find-1").classList.toggle("is-fixed", fixed1);
+      $("s4-fix-btn").classList.toggle("is-done", fixed1);
+      $("s4-fix-btn").textContent = fixed1 ? "✓ Live Fixed" : "Fix & Pin";
+      $("s4-find-2").classList.toggle("is-fixed", fixed2);
+      $("s4-fix-btn-2").classList.toggle("is-done", fixed2);
+      $("s4-fix-btn-2").textContent = fixed2 ? "✓ Live Fixed" : "Fix & Pin";
+      $("s4-audit-count").textContent = fixed2 ? "0 ISSUES" : fixed1 ? "1 FOUND" : "2 FOUND";
+      $("s4-audit-count").style.color = fixed2 ? "#4ade80" : "#e11d2e";
+      $("s4-audit-count").style.background = fixed2 ? "rgba(34,197,94,0.16)" : "rgba(225,29,46,0.16)";
+
+      // Live DOM repair visuals on canvas!
+      const capText = $("s4-contrast-text");
+      const capCard = $("s4-caption-card");
+      const wcagPill = $("s4-wcag-pill");
+      if (fixed1) {
+        capText.style.color = "#2d323e";
+        wcagPill.textContent = "6.2:1 · AA PASS ✓";
+        wcagPill.style.background = "rgba(34,197,94,0.16)";
+        wcagPill.style.color = "#15803d";
+        const pulse = interpolate(lf, [44, 62], [1, 0], easeOutCubic);
+        capCard.style.boxShadow = `0 0 0 ${(pulse * 6).toFixed(1)}px rgba(34,197,94,${(pulse * 0.45).toFixed(2)}), 0 10px 28px -12px rgba(17,20,28,0.1)`;
+        capCard.style.borderColor = pulse > 0.1 ? "rgba(34,197,94,0.75)" : "rgba(20,22,27,0.1)";
+      } else {
+        capText.style.color = "#b8bcc4";
+        wcagPill.textContent = "2.1:1 · AA FAIL";
+        wcagPill.style.background = "rgba(225,29,46,0.14)";
+        wcagPill.style.color = "#c81424";
+        capCard.style.boxShadow = "0 10px 28px -12px rgba(17,20,28,0.1)";
+        capCard.style.borderColor = "rgba(20,22,27,0.1)";
+      }
+
+      const tgtSize = Math.round(interpolate(lf, [64, 76], [26, 42], easeOutCubic));
+      $("s4-target-btn").style.width = `${tgtSize}px`;
+      $("s4-target-btn").style.height = `${tgtSize}px`;
+      $("s4-target-btn").style.borderColor = fixed2 ? "#22c55e" : "rgba(20,22,27,0.2)";
+
+      // Beat B: Draw Studio 3-point curved arrow + Direct on-canvas Text (lf 82..159)
+      const drawBarSp = spring(lf, 82, 16, 180);
+      $("s4-draw-bar").style.opacity = clamp(drawBarSp, 0, 1).toFixed(2);
+      $("s4-draw-bar").style.transform = `translate3d(0, ${((1 - drawBarSp) * -14).toFixed(1)}px, 0)`;
+
+      const drawProgress = interpolate(lf, [92, 120], [0, 1], easeOutCubic);
+      $("s4-arrow-path").setAttribute("stroke-dashoffset", String(Math.round(420 * (1 - drawProgress))));
+      $("s4-arrow-head").setAttribute("opacity", drawProgress > 0.85 ? "1" : "0");
+      $("s4-handles").setAttribute("opacity", interpolate(lf, [116, 128], [0, 1], easeOutCubic).toFixed(2));
+
+      const textOn = lf >= 126;
+      $("s4-text-pill").classList.toggle("is-active", textOn);
+      $("s4-canvas-text").style.opacity = textOn ? "1" : "0";
+      const noteChars = Math.floor(interpolate(lf, [128, 152], [0, CANVAS_NOTE.length]));
+      $("s4-text-val").textContent = CANVAS_NOTE.slice(0, noteChars);
+
+      // Cursor choreography across both beats
+      if (!beatB) {
+        const cx = interpolate(lf, [0, 42, 62], [720, 1145, 1145], easeInOutCubic);
+        const cy = interpolate(lf, [0, 42, 62], [320, 294, 428], easeInOutCubic);
+        const clk = (lf >= 43 && lf <= 54 ? (lf - 43) / 11 : 0) || (lf >= 63 && lf <= 74 ? (lf - 63) / 11 : 0);
+        setCursor(cx, cy, true, clk);
+      } else {
+        const cx = interpolate(lf, [82, 92, 120, 132], [1080, 201, 544, 310], easeInOutCubic);
+        const cy = interpolate(lf, [82, 92, 120, 132], [410, 484, 424, 360], easeInOutCubic);
+        setCursor(cx, cy, true, 0);
+      }
+    }
+
+    // ============ SCENE 5: MAGNETIC DOCK + HANDOFF + OUTRO (585..719) ============
+    else if (activeIdx === 4) {
+      const lf = frame - 585;
+      setDockActive("comment", 4);
+
+      // Beat A (lf 0..64): Magnetic dock lifts from bottom-center -> frosted ghost Top Center -> snaps crisply into top slot!
+      const liftT = interpolate(lf, [4, 34], [0, 1], easeInOutCubic);
+      const dockY = interpolate(lf, [4, 24, 36], [0, -180, -636], easeInOutCubic);
+      const dockTilt = lf >= 5 && lf <= 34 ? Math.sin(liftT * Math.PI) * 1.8 : 0;
+      const dockScale = lf >= 4 && lf <= 36 ? 1.028 : 1;
+
+      const ghostOp = lf >= 5 && lf <= 38 ? interpolate(lf, [5, 13], [0, 1], easeOutCubic) * interpolate(lf, [32, 38], [1, 0]) : 0;
+      $("s5-ghost").style.opacity = ghostOp.toFixed(2);
+      $("s5-tether").style.opacity = (ghostOp * 0.72).toFixed(2);
+      $("s5-tether-line").setAttribute("y1", String(Math.round(677 + dockY)));
+
+      const sumSp = spring(lf, 14, 16, 175);
+      $("s5-summary").style.opacity = clamp(sumSp, 0, 1).toFixed(2);
+      $("s5-summary").style.transform = `translate3d(0, ${((1 - sumSp) * 20).toFixed(1)}px, 0)`;
+
+      // Beat B (lf 64..134): Editorial Obsidian Closing Promo Card
+      const outroOp = interpolate(lf, [64, 82], [0, 1], easeInOutCubic);
+      $("s5-outro").style.opacity = outroOp.toFixed(2);
+      const brandSp = spring(lf, 72, 16, 165);
+      $("s5-outro-brand").style.transform = `translate3d(0, ${((1 - brandSp) * 24).toFixed(1)}px, 0) scale(${(0.94 + brandSp * 0.06).toFixed(3)})`;
+
+      dockEl.style.transform = `translate3d(0, ${dockY.toFixed(1)}px, 0) scale(${dockScale.toFixed(3)}) rotate(${dockTilt.toFixed(2)}deg)`;
+      dockEl.style.opacity = (1 - outroOp).toFixed(2);
+      regTl.style.opacity = (1 - outroOp).toFixed(2);
+      regTc.style.opacity = (1 - outroOp).toFixed(2);
+
+      const cx = 310;
+      const cy = 676 + dockY;
+      setCursor(cx, cy, lf >= 4 && lf <= 40, 0);
+    }
+  }
+
+  // Playback controller
+  let currentFrame = 0;
+  let playing = !isCapture;
+  let lastTs = 0;
+  let accumMs = 0;
+
+  function seek(frame) {
+    currentFrame = clamp(Math.round(frame), 0, DURATION - 1);
+    renderFrame(currentFrame);
+  }
+
+  function play() {
+    if (playing) return;
+    playing = true;
+    lastTs = performance.now();
+    btnPlay.textContent = "Pause";
+    requestAnimationFrame(tick);
+  }
+
+  function pause() {
+    playing = false;
+    btnPlay.textContent = "Play";
+  }
+
+  function tick(ts) {
+    if (!playing) return;
+    if (!lastTs) lastTs = ts;
+    accumMs += Math.min(100, ts - lastTs);
+    lastTs = ts;
+    const stepMs = 1000 / FPS;
+    if (accumMs >= stepMs) {
+      const steps = Math.floor(accumMs / stepMs);
+      accumMs -= steps * stepMs;
+      currentFrame = (currentFrame + steps) % DURATION;
+      renderFrame(currentFrame);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  btnPlay.addEventListener("click", () => (playing ? pause() : play()));
+  btnReplay.addEventListener("click", () => {
+    seek(0);
+    play();
+  });
+  trScrub.addEventListener("input", () => {
+    pause();
+    seek(Number(trScrub.value));
+  });
+  window.addEventListener("keydown", (ev) => {
+    if (isCapture) return;
+    if (ev.code === "Space") {
+      ev.preventDefault();
+      playing ? pause() : play();
+    } else if (ev.key === "ArrowRight") {
+      pause();
+      seek(currentFrame + 15);
+    } else if (ev.key === "ArrowLeft") {
+      pause();
+      seek(currentFrame - 15);
+    }
+  });
+
+  // Expose deterministic Hyperframes control API for headless rendering & Playwright testing
+  window.__HYPERFRAMES__ = {
+    fps: FPS,
+    durationInFrames: DURATION,
+    scenes: SCENES,
+    seek(f) {
+      pause();
+      seek(f);
+      return currentFrame;
+    },
+    play,
+    pause,
+    getFrame: () => currentFrame,
+  };
+
+  renderFrame(0);
+  if (playing) {
+    btnPlay.textContent = "Pause";
+    requestAnimationFrame(tick);
+  } else {
+    btnPlay.textContent = "Play";
+  }
+</script>
+</body>
+</html>
