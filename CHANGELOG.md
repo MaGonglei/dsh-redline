@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-04
+
+_This release rebuilds the overlay from the ground up. The old toolbar keys keep working, pins and settings survive the update, and no setup step is required._
+
+### Added
+
+- **The overlay gets a vector drawing studio.** Draw mode now runs on a dedicated canvas toolbar with a brush, an eraser, on-canvas text, lines, arrows, rectangles, ellipses and numbered step markers, with undo, redo, a clear button and a send button; the toolbar docks to the left, top, right or above the main dock, and the setting persists. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **The interface speaks eight languages.** German, Spanish, French and Japanese join English, Portuguese, Chinese and Russian across the overlay, the settings panel, the chat card and the release notes dialog, and the language picker lists all of them. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **A page accessibility audit ships in the overlay.** The audit tool scans the hovered element's subtree for contrast, accessible name, image alt, role, target size and horizontal overflow findings, shows them in a drawer, and can apply a suggested contrast or alt-text fix live and pin it as a comment in one click. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **A pin ledger lists every annotation.** The ledger drawer shows all pins with their number, target, comment and status, offers all, open and resolved filters, and jumps to, resolves or deletes a pin from its row. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **The style inspector scrubs values and inspects the box model.** Adjust properties by dragging their value, search the property list, and read the element's typography, visual surface and layout flow sections; grouped multi-element edits confirm through one composer chip. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **Viewport presets get custom widths.** The preview picker accepts any width between 200 and 4000 px, keeps saved widths in the host settings, and the theme cycle button walks dark, light and high contrast. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **A tour introduces the tools on first run.** Four short steps show comment, style, draw and the agent handoff, replay from the settings panel, and localized demos. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **A dev server serves the plugin locally.** `npm run dev` starts the host on a port with the proxy routes the plugin manager expects, easing local testing without the Harness. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+### Changed
+
+- **The brand mark and the interface colors move to the Redline palette.** The toolbar, cards, buttons and demo pages use the new red primary and the redrawn icon; the demo gallery gains chat card and settings previews. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **The chat card shows the page title and keeps the pending count live.** Cards attach in every capture mode, so a comment made inside the responsive preview or during a capture still reaches the composer. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+### Fixed
+
+- **Deleting a pin removes it from the chat card, and removing it from the card removes it from the page.** A pin deleted on the page used to keep waiting on the composer card, and a submission after the last deletion could fork a second pending card; a page deletion now sends an explicit cleared signal and the overlay drops pins the card no longer reports. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **Pin numbering restarts after a delivery.** The counter grew for the whole page lifetime, so after a delivery emptied the page the next pin still carried the last number; the number now comes from the pending pins and falls back to 1 once they clear. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **The sketch canvas clears after a successful send and the sketch pin never lands on the page.** A sent sketch used to leave its strokes and a marker pin behind; the canvas now clears only when the annotation and the strokes reach the host, a failed send keeps the strokes and reports the error, and the send button cannot fire twice while a send is running. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
+- **Cross-tab changes to language, theme and toolbar settings reach every open page.** A settings change in one tab applies to the others through the client without waiting for a reload. ([`7544ff0`](https://github.com/klaus-2/dsh-redline/commit/7544ff0))
+
 ## [1.12.0] - 2026-12-03
 
 ### Added

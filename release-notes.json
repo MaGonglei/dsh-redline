@@ -1,9 +1,9 @@
 {
-  "version": "1.12.0",
+  "version": "1.13.0",
   "notes": {
-    "en": "- The main toolbar now docks where you drag its divider: six positions with a live preview, a click to step through them and a double-click to reset.\n- A hide button collapses the toolbar into a small grip, and the settings panel can set the position and the hidden state for every page.",
-    "pt-BR": "- A barra principal agora ancora onde você arrasta o divisor: seis posições com pré-visualização ao vivo, um clique para percorrê-las e duplo clique para restaurar.\n- Um botão recolhe a barra em uma alça pequena, e o painel de configurações define a posição e a visibilidade para todas as páginas.",
-    "zh-CN": "- 主工具栏现在可拖动分隔条停靠：六个位置并带实时预览，单击依次切换，双击重置。\n- 隐藏按钮将工具栏收起为一个小手柄，设置面板可为所有页面指定位置和隐藏状态。",
-    "ru": "- Основная панель теперь пристыковывается туда, куда вы перетащите разделитель: шесть позиций с предпросмотром, клик для перебора и двойной клик для сброса.\n- Кнопка скрытия сворачивает панель в небольшую ручку, а панель настроек задаёт позицию и видимость для всех страниц."
+    "en": "- The overlay is rebuilt as a modular app: a vector drawing studio with brush, eraser, shapes, on-canvas text and step markers, an accessibility audit drawer and a pin ledger.\n- German, Spanish, French and Japanese join the interface, and the brand mark and colors move to the Redline palette.\n- Deleting a pin keeps the chat card in sync in both directions, pin numbering restarts after a delivery, and the sketch canvas clears after a successful send.",
+    "pt-BR": "- O overlay foi reconstruído como um app modular: um estúdio de desenho vetorial com pincel, borracha, formas, texto na tela e marcadores de passo, um painel de auditoria de acessibilidade e um livro de pins.\n- Alemão, espanhol, francês e japonês entram na interface, e a marca e as cores passam para a paleta Redline.\n- Excluir um pin sincroniza o card do chat nos dois sentidos, a numeração reinicia após a entrega e o canvas é limpo após o envio do rascunho.",
+    "zh-CN": "- 浮层重构为模块化应用：矢量绘图工作室（画笔、橡皮、形状、画布文字和步骤标记）、可访问性审计抽屉和图钉列表。\n- 界面新增德语、西班牙语、法语和日语，品牌标识与配色更新为 Redline 调色板。\n- 删除图钉会双向同步聊天卡片，图钉编号在交付后重新开始，草图发送成功后画布自动清空。",
+    "ru": "- Оверлей перестроен как модульное приложение: студия векторного рисования (кисть, ластик, фигуры, текст на холсте и маркеры шагов), панель аудита доступности и список меток.\n- В интерфейс добавлены немецкий, испанский, французский и японский языки, а фирменный знак и цвета обновлены под палитру Redline.\n- Удаление метки синхронизирует карточку чата в обоих направлениях, нумерация начинается заново после доставки, и холст очищается после успешной отправки."
   }
 }
