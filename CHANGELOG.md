@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.1] - 2026-12-09
+
+### Fixed
+
+- **The overlay no longer burns CPU on high-refresh-rate displays.** Its animation loops ran once per display frame, so a 300 Hz monitor did five times the work of a 60 Hz one; dragging, hover, pins, the drawing canvas and accessibility audit scans are now capped at 60 fps and the product tour at 30 fps, with a trailing frame so the last pointer or scroll position is never dropped. In 300 Hz measurements, frame updates drop by 90% for the tour and 80% for hover, pins and drawing. Thanks to @ylzy-0123 for the report. ([`5a8f3a8`](https://github.com/klaus-2/dsh-redline/commit/5a8f3a8), [#9](https://github.com/klaus-2/dsh-redline/issues/9))
+
+- **The magnetic dock tilt feels the same on every display.** The tilt is now scaled by the time between frames instead of the frame count, so it behaves identically from 60 Hz to 300 Hz. ([`5a8f3a8`](https://github.com/klaus-2/dsh-redline/commit/5a8f3a8), [#9](https://github.com/klaus-2/dsh-redline/issues/9))
+
+- **An idle or hidden overlay stops doing work.** Mouse-move and scroll updates are skipped while the overlay is hidden, minimized or has no pins, the product tour pauses while the tab is in the background, and pending animation frames are cancelled when the overlay is torn down; a hidden overlay now does no frame work at all. ([`5a8f3a8`](https://github.com/klaus-2/dsh-redline/commit/5a8f3a8), [#9](https://github.com/klaus-2/dsh-redline/issues/9))
+
 ## [1.13.0] - 2026-12-04
 
 _This release rebuilds the overlay from the ground up. The old toolbar keys keep working, pins and settings survive the update, and no setup step is required._

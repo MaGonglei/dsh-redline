@@ -1,9 +1,9 @@
 {
-  "version": "1.13.0",
+  "version": "1.13.1",
   "notes": {
-    "en": "- The overlay is rebuilt as a modular app: a vector drawing studio with brush, eraser, shapes, on-canvas text and step markers, an accessibility audit drawer and a pin ledger.\n- German, Spanish, French and Japanese join the interface, and the brand mark and colors move to the Redline palette.\n- Deleting a pin keeps the chat card in sync in both directions, pin numbering restarts after a delivery, and the sketch canvas clears after a successful send.",
-    "pt-BR": "- O overlay foi reconstruído como um app modular: um estúdio de desenho vetorial com pincel, borracha, formas, texto na tela e marcadores de passo, um painel de auditoria de acessibilidade e um livro de pins.\n- Alemão, espanhol, francês e japonês entram na interface, e a marca e as cores passam para a paleta Redline.\n- Excluir um pin sincroniza o card do chat nos dois sentidos, a numeração reinicia após a entrega e o canvas é limpo após o envio do rascunho.",
-    "zh-CN": "- 浮层重构为模块化应用：矢量绘图工作室（画笔、橡皮、形状、画布文字和步骤标记）、可访问性审计抽屉和图钉列表。\n- 界面新增德语、西班牙语、法语和日语，品牌标识与配色更新为 Redline 调色板。\n- 删除图钉会双向同步聊天卡片，图钉编号在交付后重新开始，草图发送成功后画布自动清空。",
-    "ru": "- Оверлей перестроен как модульное приложение: студия векторного рисования (кисть, ластик, фигуры, текст на холсте и маркеры шагов), панель аудита доступности и список меток.\n- В интерфейс добавлены немецкий, испанский, французский и японский языки, а фирменный знак и цвета обновлены под палитру Redline.\n- Удаление метки синхронизирует карточку чата в обоих направлениях, нумерация начинается заново после доставки, и холст очищается после успешной отправки."
+    "en": "- The overlay no longer burns CPU on high-refresh-rate displays: animations are capped at 60 fps, and the product tour at 30 fps.\n- The magnetic dock tilt feels the same from 60 Hz to 300 Hz.\n- An idle, hidden or minimized overlay stops scheduling frames, and the tour pauses while the tab is in the background.",
+    "pt-BR": "- O overlay não consome mais CPU em excesso em monitores de alta taxa de atualização: as animações ficam limitadas a 60 fps, e o tour do produto a 30 fps.\n- A inclinação do dock magnético fica igual de 60 Hz a 300 Hz.\n- Um overlay ocioso, oculto ou minimizado para de agendar quadros, e o tour pausa enquanto a aba está em segundo plano.",
+    "zh-CN": "- 浮层在高刷新率显示器上不再占用过多 CPU：动画限制为 60 fps，产品导览限制为 30 fps。\n- 磁吸停靠栏的倾斜效果在 60 Hz 到 300 Hz 下表现一致。\n- 浮层在空闲、隐藏或最小化时停止调度帧，标签页处于后台时导览自动暂停。",
+    "ru": "- Оверлей больше не нагружает процессор на мониторах с высокой частотой обновления: анимации ограничены 60 fps, а обзорный тур — 30 fps.\n- Наклон магнитной панели ощущается одинаково от 60 Гц до 300 Гц.\n- Неактивный, скрытый или свёрнутый оверлей перестаёт планировать кадры, а тур приостанавливается, пока вкладка в фоне."
   }
 }
