@@ -1,6 +1,7 @@
 import { el } from "./dom-builder.js";
 import { TOOLBAR_DOCKS } from "../core/store.js";
-import { computeDockRect, pickBestDock } from "../core/geometry.js";
+import { computeDockRect, pickBestDock, stepDockTilt } from "../core/geometry.js";
+import { createFrameScheduler } from "../core/raf.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -223,7 +224,7 @@ export function createMagneticDockController(
     let pointerY = startY;
     let prevPointerX = startX;
     let tiltDeg = 0;
-    let rafId = 0;
+    const dragScheduler = createFrameScheduler(renderDragFrame, 60);
 
     function positionGhost(rect, dockPos, strength, instant = false) {
       ghost.style.width = `${rect.width}px`;
@@ -277,11 +278,10 @@ export function createMagneticDockController(
         node.classList.toggle("is-hot", pos === bestDock);
       }
       dropzones.classList.add("is-dragging");
-      scheduleFrame();
+      dragScheduler.schedule();
     }
 
-    function renderDragFrame() {
-      rafId = 0;
+    function renderDragFrame(_ts, dt) {
       if (!engaged) return;
 
       const vw = window.innerWidth;
@@ -318,11 +318,8 @@ export function createMagneticDockController(
       const tx = pulledLeft - startRect.left;
       const ty = pulledTop - startRect.top;
 
-      const vx = pointerX - prevPointerX;
+      tiltDeg = stepDockTilt(tiltDeg, pointerX - prevPointerX, dt, prefersReducedMotion());
       prevPointerX = pointerX;
-      const targetTilt = prefersReducedMotion() ? 0 : Math.max(-2.2, Math.min(2.2, vx * 0.14));
-      tiltDeg = tiltDeg * 0.72 + targetTilt * 0.28;
-      if (Math.abs(tiltDeg) < 0.04) tiltDeg = 0;
 
       const scale = prefersReducedMotion() ? 1 : 1.024 - pullFactor * 0.06;
       inner.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
@@ -340,31 +337,27 @@ export function createMagneticDockController(
       updateTether(pulledLeft + barSize.width / 2, pulledTop + barSize.height / 2, bestRect);
 
       if (Math.abs(tiltDeg) > 0.05) {
-        rafId = requestAnimationFrame(renderDragFrame);
-      }
-    }
-
-    function scheduleFrame() {
-      if (!rafId) {
-        rafId = requestAnimationFrame(renderDragFrame);
+        dragScheduler.schedule();
       }
     }
 
     function teardown(commit) {
-      if (rafId) {
-        cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
       window.removeEventListener("pointermove", onMove, true);
       window.removeEventListener("pointerup", onUp, true);
       window.removeEventListener("pointercancel", onCancel, true);
       window.removeEventListener("keydown", onKeyDown, true);
       activeDragCleanup = null;
 
-      if (!engaged) return;
-      engaged = false;
+      if (!engaged) {
+        dragScheduler.cancel();
+        return;
+      }
+      // flush commits the final pointer position before measuring; cancel after because flush can re-arm the loop
+      if (commit) dragScheduler.flush();
 
       const dropRect = barEl.getBoundingClientRect();
+      dragScheduler.cancel();
+      engaged = false;
       dragging = false;
 
       document.body.style.cursor = "";
@@ -386,7 +379,7 @@ export function createMagneticDockController(
         if (Math.hypot(pointerX - startX, pointerY - startY) < threshold) return;
         engageDrag();
       }
-      scheduleFrame();
+      dragScheduler.schedule();
     };
 
     const onUp = () => teardown(true);

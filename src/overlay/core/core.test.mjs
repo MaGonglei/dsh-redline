@@ -15,6 +15,7 @@ import {
   clusterEdgePins,
   computeDockRect,
   pickBestDock,
+  stepDockTilt,
 } from "./geometry.js";
 import {
   parseColor,
@@ -635,5 +636,33 @@ test("raf: flush() commits synchronously, handles timestamp skew, and cancel() c
   scheduler.schedule();
   stub.step(1);
   assert.deepEqual(commits[4], { ts: 1, dt: 0 });
+});
+
+test("geometry: stepDockTilt matches the 60Hz tilt formula and stays frame-rate independent", () => {
+  const REF_DT = 1000 / 60;
+  const originalStep = (currentTilt, vx) => {
+    const targetTilt = Math.max(-2.2, Math.min(2.2, vx * 0.14));
+    const next = currentTilt * 0.72 + targetTilt * 0.28;
+    return Math.abs(next) < 0.04 ? 0 : next;
+  };
+
+  for (const [currentTilt, dx] of [[0, 6], [1.5, 4], [2.1, -9], [0.37, 0.8], [-0.9, 3.3], [0.05, 0], [0, 30]]) {
+    assert.equal(stepDockTilt(currentTilt, dx, REF_DT), originalStep(currentTilt, dx));
+  }
+
+  // One 60Hz step must cover the same pointer travel as five 300Hz steps
+  for (const [currentTilt, dx] of [[0, 6], [1.5, 4], [2.1, -9]]) {
+    const oneStep = stepDockTilt(currentTilt, dx, REF_DT);
+    let fiveSteps = currentTilt;
+    for (let i = 0; i < 5; i += 1) {
+      fiveSteps = stepDockTilt(fiveSteps, dx / 5, 1000 / 300);
+    }
+    assert.ok(Math.abs(oneStep - fiveSteps) < 1e-6, `${oneStep} vs ${fiveSteps}`);
+  }
+
+  // flush() commits with dt=0 and must fall back to the 60Hz reference step
+  assert.equal(stepDockTilt(1.2, 0, 0), originalStep(1.2, 0));
+
+  assert.equal(stepDockTilt(1.5, 40, REF_DT, true), 0);
 });
 
