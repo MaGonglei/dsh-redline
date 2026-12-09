@@ -7,6 +7,7 @@ import {
   hfSpring,
   formatTimecode,
 } from "../core/hyperframes.js";
+import { createFrameScheduler } from "../core/raf.js";
 
 export function createToastManager(root) {
   const stack = el("div", { class: "rl-toast-stack", role: "status", "aria-live": "polite" });
@@ -434,8 +435,6 @@ export function createTour(root, { t, actions, onFinish }) {
   let chapterIdx = 0;
   let localFrame = 0;
   let playing = true;
-  let rafId = 0;
-  let lastTs = 0;
   let stageCtrl = null;
   let progressFill = null;
   let timecodeEl = null;
@@ -447,11 +446,7 @@ export function createTour(root, { t, actions, onFinish }) {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function stopLoop() {
-    if (rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = 0;
-    }
-    lastTs = 0;
+    loop.cancel();
   }
 
   function syncFrameUI() {
@@ -466,18 +461,11 @@ export function createTour(root, { t, actions, onFinish }) {
     }
   }
 
-  function tick(ts) {
-    if (!backdrop || !playing) {
-      rafId = 0;
-      return;
-    }
-    if (!lastTs) lastTs = ts;
-    const dt = Math.min(100, ts - lastTs);
-    lastTs = ts;
-
+  function tick(_ts, dt) {
+    if (!backdrop || !playing || document.hidden) return;
     const chapters = getChapters();
     const ch = chapters[chapterIdx];
-    localFrame += (dt / 1000) * HYPERFRAMES_FPS;
+    localFrame += (Math.min(100, dt) / 1000) * HYPERFRAMES_FPS;
     if (localFrame >= ch.duration) {
       if (chapterIdx < chapters.length - 1) {
         chapterIdx += 1;
@@ -488,13 +476,20 @@ export function createTour(root, { t, actions, onFinish }) {
       localFrame = 0;
     }
     syncFrameUI();
-    rafId = requestAnimationFrame(tick);
+    loop.schedule();
   }
+
+  const loop = createFrameScheduler(tick, HYPERFRAMES_FPS);
 
   function startLoop() {
     stopLoop();
-    if (!playing || !backdrop) return;
-    rafId = requestAnimationFrame(tick);
+    if (!playing || !backdrop || document.hidden) return;
+    loop.schedule();
+  }
+
+  function onTourVisibilityChange() {
+    if (document.hidden) stopLoop();
+    else if (playing && backdrop) startLoop();
   }
 
   function setPlaying(next) {
@@ -694,6 +689,7 @@ export function createTour(root, { t, actions, onFinish }) {
     });
     root.appendChild(backdrop);
     window.addEventListener("keydown", onTourKeyDown, true);
+    document.addEventListener("visibilitychange", onTourVisibilityChange);
     render(true);
   }
 
@@ -701,6 +697,7 @@ export function createTour(root, { t, actions, onFinish }) {
     if (!backdrop) return;
     stopLoop();
     window.removeEventListener("keydown", onTourKeyDown, true);
+    document.removeEventListener("visibilitychange", onTourVisibilityChange);
     backdrop.remove();
     backdrop = null;
     stageCtrl = null;
