@@ -2,6 +2,7 @@ import { el, clear } from "./dom-builder.js";
 import { locate, quickLabel, cssPath } from "../core/dom.js";
 import { pickPointAt } from "../core/capture.js";
 import { clusterEdgePins } from "../core/geometry.js";
+import { createFrameScheduler } from "../core/raf.js";
 
 export function createPinsLayer(root, { store, t, actions }) {
   const tr = typeof t === "function" ? t : (_k, fb) => fb || _k;
@@ -16,8 +17,6 @@ export function createPinsLayer(root, { store, t, actions }) {
   layer.appendChild(compassWrap);
   layer.appendChild(previewCard);
   root.appendChild(layer);
-
-  let rafId = 0;
 
   function resolvePinTarget(pin) {
     if (!pin) return null;
@@ -215,24 +214,27 @@ export function createPinsLayer(root, { store, t, actions }) {
     }
   }
 
+  const renderScheduler = createFrameScheduler(render, 60);
+
   function scheduleRender() {
-    if (rafId) return;
-    rafId = requestAnimationFrame(() => {
-      rafId = 0;
-      render();
-    });
+    const state = store.getState();
+    if (state.pinsHidden || state.minimized || !state.pins.some((p) => p.kind !== "draw")) return;
+    renderScheduler.schedule();
   }
 
   window.addEventListener("scroll", scheduleRender, { passive: true, capture: true });
   window.addEventListener("resize", scheduleRender, { passive: true });
-  const unsub = store.subscribe(render);
+  const unsub = store.subscribe(() => {
+    renderScheduler.cancel();
+    render();
+  });
   render();
 
   return {
     render,
     destroy() {
       unsub();
-      if (rafId) cancelAnimationFrame(rafId);
+      renderScheduler.cancel();
       window.removeEventListener("scroll", scheduleRender, { capture: true });
       window.removeEventListener("resize", scheduleRender);
       layer.remove();
