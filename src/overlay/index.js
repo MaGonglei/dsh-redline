@@ -10,6 +10,7 @@ import {
   normalizeSettingsPatch,
   settingsEqual,
 } from "./core/store.js";
+import { createFrameScheduler } from "./core/raf.js";
 import { createToastManager, createTour } from "./ui/tour-toasts.js";
 import { createReticle } from "./ui/reticle.js";
 import { createDock } from "./ui/dock.js";
@@ -87,7 +88,7 @@ export function bootRedlineOverlay({ cssText = "", locales = {} } = {}) {
   let pinSeq = 1;
   let lastHoverEl = null;
   let lockedRefEl = null;
-  let hoverRaf = 0;
+  const hoverScheduler = createFrameScheduler(updateHover, 60);
   let lastPointer = { x: 0, y: 0 };
 
   const toasts = createToastManager(root);
@@ -529,15 +530,19 @@ export function bootRedlineOverlay({ cssText = "", locales = {} } = {}) {
     },
   });
 
+  function shouldTrackHover(state) {
+    return (
+      !isOverlaySuspended(state) &&
+      !composer.isOpen() &&
+      !styleInspector.isOpen() &&
+      state.mode !== "draw" &&
+      (state.mode === "comment" || state.mode === "adjust" || state.mode === "group" || state.rulerOn)
+    );
+  }
+
   function updateHover() {
-    hoverRaf = 0;
     const state = store.getState();
-    if (isOverlaySuspended(state) || composer.isOpen() || styleInspector.isOpen() || state.mode === "draw") {
-      return;
-    }
-    const wantsHover =
-      state.mode === "comment" || state.mode === "adjust" || state.mode === "group" || state.rulerOn;
-    if (!wantsHover) return;
+    if (!shouldTrackHover(state)) return;
 
     const target = pickPointAt(lastPointer.x, lastPointer.y);
     lastHoverEl = target;
@@ -554,7 +559,8 @@ export function bootRedlineOverlay({ cssText = "", locales = {} } = {}) {
 
   function onMouseMove(ev) {
     lastPointer = { x: ev.clientX, y: ev.clientY };
-    if (!hoverRaf) hoverRaf = requestAnimationFrame(updateHover);
+    if (!shouldTrackHover(store.getState())) return;
+    hoverScheduler.schedule();
   }
 
   function onClickCapture(ev) {
@@ -808,6 +814,7 @@ export function bootRedlineOverlay({ cssText = "", locales = {} } = {}) {
       stopDeliveredPoll();
       revealRoot();
       window.removeEventListener("mousemove", onMouseMove);
+      hoverScheduler.cancel();
       document.removeEventListener("click", onClickCapture, true);
       window.removeEventListener("keydown", onKeyDown, true);
       window.removeEventListener("keyup", onKeyUp, true);

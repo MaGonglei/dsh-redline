@@ -395,3 +395,14 @@ export function pickBestDock(point, dockSize, viewport, currentDock = "bottom-ce
   };
 }
 
+export function stepDockTilt(currentTilt, dx, dtMs, reducedMotion = false) {
+  if (reducedMotion) return 0;
+  const REF_DT = 1000 / 60;
+  const stepDt = dtMs > 0 ? Math.min(100, Math.max(1, dtMs)) : REF_DT;
+  const dtNorm = stepDt / REF_DT;
+  const targetTilt = Math.max(-2.2, Math.min(2.2, (dx / dtNorm) * 0.14));
+  const decay = Math.pow(0.72, dtNorm);
+  const next = currentTilt * decay + targetTilt * (1 - decay);
+  return Math.abs(next) < 0.04 ? 0 : next;
+}
+

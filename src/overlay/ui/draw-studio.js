@@ -1,4 +1,5 @@
 import { el, clear, svgIcon } from "./dom-builder.js";
+import { createFrameScheduler } from "../core/raf.js";
 import { snapAngle } from "../core/geometry.js";
 import { createMagneticDockController } from "./magnetic-dock.js";
 import {
@@ -25,7 +26,6 @@ export function createDrawStudio(root, { store, t, actions, onSend, onClose }) {
   let ctx = null;
   let isEditing = false;
   let sending = false;
-  let scrollRaf = 0;
   let barWrap = null;
   let barInner = null;
   let bar = null;
@@ -35,6 +35,7 @@ export function createDrawStudio(root, { store, t, actions, onSend, onClose }) {
   let typing = null; // { x, y, color, width, text }
   let caretVisible = true;
   let caretTimer = null;
+  const redrawScheduler = createFrameScheduler(redraw, 60);
 
   let activeTool = "stroke";
   let lastShape = "arrow";
@@ -91,11 +92,8 @@ export function createDrawStudio(root, { store, t, actions, onSend, onClose }) {
   }
 
   function scheduleRedraw() {
-    if (scrollRaf || !canvas) return;
-    scrollRaf = requestAnimationFrame(() => {
-      scrollRaf = 0;
-      redraw();
-    });
+    if (!canvas || (!isEditing && doc.getItems().length === 0)) return;
+    redrawScheduler.schedule();
   }
 
   function redraw() {
@@ -325,15 +323,15 @@ export function createDrawStudio(root, { store, t, actions, onSend, onClose }) {
         draftItem.w = x - draftItem.x;
         draftItem.h = y - draftItem.y;
       }
-      redraw();
+      scheduleRedraw();
     } else if (dragMode === "move" && dragOrigItem && dragStart) {
       const moved = moveDrawItem(dragOrigItem, x - dragStart.x, y - dragStart.y);
       doc.update(dragOrigItem.id, moved, false);
-      redraw();
+      scheduleRedraw();
     } else if (dragMode === "resize" && dragOrigItem && resizeHandle) {
       const resized = applyResize(dragOrigItem, resizeHandle, x, y, ev.shiftKey);
       doc.update(dragOrigItem.id, resized, false);
-      redraw();
+      scheduleRedraw();
     }
   }
 
@@ -368,6 +366,7 @@ export function createDrawStudio(root, { store, t, actions, onSend, onClose }) {
     resizeHandle = null;
     dragStart = null;
     dragOrigItem = null;
+    redrawScheduler.cancel();
     redraw();
   }
 
@@ -780,10 +779,7 @@ export function createDrawStudio(root, { store, t, actions, onSend, onClose }) {
   }
 
   function removeCanvas() {
-    if (scrollRaf) {
-      cancelAnimationFrame(scrollRaf);
-      scrollRaf = 0;
-    }
+    redrawScheduler.cancel();
     if (!canvas) return;
     canvas.removeEventListener("pointerdown", onPointerDown);
     canvas.remove();
@@ -898,6 +894,7 @@ export function createDrawStudio(root, { store, t, actions, onSend, onClose }) {
     window.removeEventListener("pointermove", onPointerMove, true);
     window.removeEventListener("pointerup", onPointerUp, true);
     window.removeEventListener("keydown", onKeyDown, true);
+    redrawScheduler.cancel();
     syncCanvasVisibility();
   }
 

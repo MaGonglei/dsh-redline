@@ -17,6 +17,7 @@ const MODULES = [
   "core/capture.js",
   "core/store.js",
   "core/hyperframes.js",
+  "core/raf.js",
   "ui/icons.js",
   "ui/dom-builder.js",
   "ui/tour-toasts.js",

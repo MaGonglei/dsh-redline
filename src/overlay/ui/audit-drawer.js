@@ -1,6 +1,7 @@
 import { el, clear, svgIcon } from "./dom-builder.js";
 import { isOverlayNode, quickLabel, cssPath } from "../core/dom.js";
 import { auditElement, groupAuditFindings } from "../core/color-a11y.js";
+import { createFrameScheduler } from "../core/raf.js";
 
 const CHECK_TITLE_KEYS = {
   contrast: ["auditCheckContrast", "Low text contrast"],
@@ -13,9 +14,19 @@ const CHECK_TITLE_KEYS = {
 export function createAuditDrawer(root, { store, t, actions }) {
   let drawerEl = null;
   let cancelToken = 0;
+  let scanScheduler = null;
+  let rescanRaf = 0;
 
   function stopScan() {
     cancelToken += 1;
+    if (scanScheduler) {
+      scanScheduler.cancel();
+      scanScheduler = null;
+    }
+    if (rescanRaf) {
+      cancelAnimationFrame(rescanRaf);
+      rescanRaf = 0;
+    }
     if (store.getState().auditScanning) {
       store.setState({ auditScanning: false });
     }
@@ -30,15 +41,28 @@ export function createAuditDrawer(root, { store, t, actions }) {
   }
 
   function runScan() {
+    if (scanScheduler) {
+      scanScheduler.cancel();
+      scanScheduler = null;
+    }
+    if (rescanRaf) {
+      cancelAnimationFrame(rescanRaf);
+      rescanRaf = 0;
+    }
     const token = ++cancelToken;
     const allNodes = Array.from(document.body.querySelectorAll("*")).filter((node) => !isOverlayNode(node));
     const total = Math.max(1, allNodes.length);
     const collected = [];
     let cursor = 0;
+    let lastProgress = 0;
+    let lastProgressTs = null;
 
     store.setState({ auditScanning: true, auditProgress: 0, auditFindings: [] });
 
-    function step() {
+    const scheduler = createFrameScheduler(step, 60);
+    scanScheduler = scheduler;
+
+    function step(ts) {
       if (token !== cancelToken) return;
       const end = Math.min(allNodes.length, cursor + 45);
       for (; cursor < end; cursor++) {
@@ -67,18 +91,23 @@ export function createAuditDrawer(root, { store, t, actions }) {
       }
       const progress = Math.min(100, Math.round((cursor / total) * 100));
       if (cursor < allNodes.length) {
-        store.setState({ auditProgress: progress });
-        requestAnimationFrame(step);
+        if (progress !== lastProgress && (lastProgressTs === null || ts - lastProgressTs >= 50 || ts < lastProgressTs)) {
+          lastProgress = progress;
+          lastProgressTs = ts;
+          store.setState({ auditProgress: progress });
+        }
+        scheduler.schedule();
       } else {
         store.setState({
           auditScanning: false,
           auditProgress: 100,
           auditFindings: collected,
         });
+        if (scanScheduler === scheduler) scanScheduler = null;
       }
     }
 
-    requestAnimationFrame(step);
+    scheduler.schedule();
   }
 
   function render() {
@@ -207,7 +236,12 @@ export function createAuditDrawer(root, { store, t, actions }) {
                     text: t("fixAndPin", "Fix & Pin"),
                     onClick: () => {
                       actions.commitAuditFix(item.element, item);
-                      requestAnimationFrame(() => runScan());
+                      if (rescanRaf) cancelAnimationFrame(rescanRaf);
+                      rescanRaf = requestAnimationFrame(() => {
+                        rescanRaf = 0;
+                        if (!drawerEl) return;
+                        runScan();
+                      });
                     },
                   })
                 : null,
