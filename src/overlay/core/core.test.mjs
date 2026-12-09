@@ -80,6 +80,7 @@ import {
   resolveScene,
   formatTimecode,
 } from "./hyperframes.js";
+import { createFrameScheduler } from "./raf.js";
 
 test("hotkeys: parse, match, format, and editable target detection", () => {
   const parsed = parseHotkey("Ctrl+Shift+K");
@@ -481,5 +482,158 @@ test("hyperframes: deterministic interpolation, spring physics, scenes, and time
   assert.equal(formatTimecode(0), "00:00.0");
   assert.equal(formatTimecode(75, 30), "00:02.5");
   assert.equal(formatTimecode(1800, 30), "01:00.0");
+});
+
+function createRafStub() {
+  const queue = [];
+  let nextId = 1;
+  return {
+    requestAnimationFrame(cb) {
+      const id = nextId;
+      nextId += 1;
+      queue.push({ id, cb });
+      return id;
+    },
+    cancelAnimationFrame(id) {
+      const index = queue.findIndex((entry) => entry.id === id);
+      if (index >= 0) queue.splice(index, 1);
+    },
+    step(ts) {
+      const entry = queue.shift();
+      if (!entry) return false;
+      entry.cb(ts);
+      return true;
+    },
+    get size() {
+      return queue.length;
+    },
+  };
+}
+
+test("raf: caps commits at 60fps under 300Hz ticks", () => {
+  const stub = createRafStub();
+  const commits = [];
+  const scheduler = createFrameScheduler((ts) => commits.push(ts), 60, stub);
+  const tick = 1000 / 300;
+
+  for (let k = 0; k < 300; k += 1) {
+    scheduler.schedule();
+    stub.step(k * tick);
+  }
+  assert.equal(commits.length, 60);
+
+  scheduler.schedule();
+  assert.equal(stub.step(300 * tick), true);
+  assert.equal(commits.length, 61);
+  assert.equal(stub.size, 0);
+  assert.equal(scheduler.isPending(), false);
+});
+
+test("raf: preserves 60fps under 16.1ms vsync jitter", () => {
+  const stub = createRafStub();
+  const commits = [];
+  const scheduler = createFrameScheduler((ts) => commits.push(ts), 60, stub);
+
+  for (let k = 0; k < 6; k += 1) {
+    scheduler.schedule();
+    stub.step(k * 16.1);
+  }
+  assert.equal(commits.length, 6);
+  assert.equal(stub.size, 0);
+  assert.equal(scheduler.isPending(), false);
+});
+
+test("raf: trailing frame commits the last event and goes idle without a loop", () => {
+  const stub = createRafStub();
+  const commits = [];
+  const scheduler = createFrameScheduler((ts, dt) => commits.push({ ts, dt }), 60, stub);
+
+  scheduler.schedule();
+  stub.step(0);
+  assert.deepEqual(commits, [{ ts: 0, dt: 0 }]);
+
+  scheduler.schedule();
+  assert.equal(scheduler.isPending(), true);
+  stub.step(5);
+  assert.deepEqual(commits, [{ ts: 0, dt: 0 }]);
+  assert.equal(scheduler.isPending(), true);
+
+  stub.step(21.7);
+  assert.deepEqual(commits, [
+    { ts: 0, dt: 0 },
+    { ts: 21.7, dt: 21.7 },
+  ]);
+  assert.equal(scheduler.isPending(), false);
+  assert.equal(stub.size, 0);
+  assert.equal(stub.step(50), false);
+  assert.equal(commits.length, 2);
+});
+
+test("raf: caps at HYPERFRAMES_FPS (30fps) on a 60Hz display", () => {
+  const stub = createRafStub();
+  const commits = [];
+  const scheduler = createFrameScheduler((ts) => commits.push(ts), HYPERFRAMES_FPS, stub);
+  const vsync = 1000 / 60;
+
+  for (let k = 0; k < 60; k += 1) {
+    scheduler.schedule();
+    stub.step(k * vsync);
+  }
+  assert.equal(commits.length, 30);
+});
+
+test("raf: first tick at ts=0 commits immediately instead of being throttled", () => {
+  const stub = createRafStub();
+  const commits = [];
+  const scheduler = createFrameScheduler((ts) => commits.push(ts), 60, stub);
+
+  scheduler.schedule();
+  stub.step(0);
+  assert.deepEqual(commits, [0]);
+  assert.equal(scheduler.isPending(), false);
+  assert.equal(stub.size, 0);
+});
+
+test("raf: flush() commits synchronously, handles timestamp skew, and cancel() clears pending frame", () => {
+  const stub = createRafStub();
+  const commits = [];
+  const scheduler = createFrameScheduler((ts, dt) => commits.push({ ts, dt }), 60, stub);
+
+  scheduler.schedule();
+  stub.step(10);
+  scheduler.schedule();
+  scheduler.flush(22);
+  assert.deepEqual(commits, [
+    { ts: 10, dt: 0 },
+    { ts: 22, dt: 12 },
+  ]);
+  assert.equal(scheduler.isPending(), false);
+  assert.equal(stub.size, 0);
+
+  scheduler.schedule();
+  scheduler.flush();
+  assert.deepEqual(commits[2], { ts: 22, dt: 0 });
+  assert.equal(scheduler.isPending(), false);
+  assert.equal(stub.size, 0);
+
+  scheduler.flush();
+  assert.equal(commits.length, 3);
+
+  // Backward timestamp skew must not stall or produce negative dt
+  scheduler.schedule();
+  stub.step(5);
+  assert.deepEqual(commits[3], { ts: 5, dt: 0 });
+
+  scheduler.schedule();
+  assert.equal(scheduler.isPending(), true);
+  scheduler.cancel();
+  assert.equal(scheduler.isPending(), false);
+  assert.equal(stub.size, 0);
+  assert.equal(stub.step(40), false);
+  assert.equal(commits.length, 4);
+
+  scheduler.schedule();
+  stub.step(1);
+  assert.deepEqual(commits[4], { ts: 1, dt: 0 });
 });
 
