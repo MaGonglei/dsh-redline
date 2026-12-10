@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.2] - 2026-12-10
+
+### Fixed
+
+- **Both docks now follow the pointer without sticking or jittering.** Dragging the main toolbar or the Draw Studio bar no longer triggers full-page layout and repaint work on every frame. The bars use a solid surface during the drag and return to glass on release, and an obsolete transition listener can no longer interrupt a new drag. The dock tilt remains consistent from 60 Hz to 300 Hz, and reduced motion is preserved. ([`05ec9ae`](https://github.com/klaus-2/dsh-redline/commit/05ec9ae))
+
 ## [1.13.1] - 2026-12-09
 
 ### Fixed

@@ -1,9 +1,9 @@
 {
-  "version": "1.13.1",
+  "version": "1.13.2",
   "notes": {
-    "en": "- The overlay no longer burns CPU on high-refresh-rate displays: animations are capped at 60 fps, and the product tour at 30 fps.\n- The magnetic dock tilt feels the same from 60 Hz to 300 Hz.\n- An idle, hidden or minimized overlay stops scheduling frames, and the tour pauses while the tab is in the background.",
-    "pt-BR": "- O overlay não consome mais CPU em excesso em monitores de alta taxa de atualização: as animações ficam limitadas a 60 fps, e o tour do produto a 30 fps.\n- A inclinação do dock magnético fica igual de 60 Hz a 300 Hz.\n- Um overlay ocioso, oculto ou minimizado para de agendar quadros, e o tour pausa enquanto a aba está em segundo plano.",
-    "zh-CN": "- 浮层在高刷新率显示器上不再占用过多 CPU：动画限制为 60 fps，产品导览限制为 30 fps。\n- 磁吸停靠栏的倾斜效果在 60 Hz 到 300 Hz 下表现一致。\n- 浮层在空闲、隐藏或最小化时停止调度帧，标签页处于后台时导览自动暂停。",
-    "ru": "- Оверлей больше не нагружает процессор на мониторах с высокой частотой обновления: анимации ограничены 60 fps, а обзорный тур — 30 fps.\n- Наклон магнитной панели ощущается одинаково от 60 Гц до 300 Гц.\n- Неактивный, скрытый или свёрнутый оверлей перестаёт планировать кадры, а тур приостанавливается, пока вкладка в фоне."
+    "en": "- The main toolbar and the Draw Studio bar now follow the pointer smoothly while dragging, on both standard and high-refresh displays.\n- Dragging uses a solid bar surface and returns to the glass look when released.\n- The tilt feels the same from 60 Hz to 300 Hz, and reduced motion is preserved.",
+    "pt-BR": "- A barra principal e a barra do Draw Studio agora acompanham o ponteiro sem travar ou tremer durante o arraste, inclusive em telas de alta taxa de atualização.\n- Durante o arraste as barras ficam com superfície sólida e voltam ao vidro ao soltar.\n- A inclinação continua igual de 60 Hz a 300 Hz, e o movimento reduzido é preservado.",
+    "zh-CN": "- 主工具栏和 Draw Studio 工具栏在拖动时现在能顺畅跟随指针，在高刷新率屏幕上也是如此。\n- 拖动过程中工具栏使用纯色表面，松开后恢复玻璃效果。\n- 倾斜效果在 60 Hz 到 300 Hz 下保持一致，并保留减少动态效果设置。",
+    "ru": "- Главная панель и панель Draw Studio теперь плавно следуют за указателем при перетаскивании, в том числе на экранах с высокой частотой обновления.\n- Во время перетаскивания панели становятся сплошными, а после отпускания возвращают стеклянный вид.\n- Наклон ощущается одинаково от 60 Гц до 300 Гц, а настройка уменьшенной анимации сохраняется."
   }
 }
