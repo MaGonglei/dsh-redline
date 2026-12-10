@@ -532,6 +532,7 @@ export function bootRedlineOverlay({ cssText = "", locales = {} } = {}) {
 
   function shouldTrackHover(state) {
     return (
+      !dock.isDragging() &&
       !isOverlaySuspended(state) &&
       !composer.isOpen() &&
       !styleInspector.isOpen() &&

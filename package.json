@@ -59,7 +59,7 @@
     "start": "node server.js",
     "build": "node build-overlay.mjs",
     "lint": "npm run syntax && node --check server.js && node --check lib/dev-server-helpers.js",
-    "test": "node --test src/overlay/core/core.test.mjs tools/dev-server-helpers.test.mjs && node tools/guest-injection-check.mjs",
+    "test": "node --test src/overlay/core/core.test.mjs src/overlay/ui/magnetic-dock.test.mjs tools/dev-server-helpers.test.mjs && node tools/guest-injection-check.mjs",
     "smoke": "node tools/smoke.mjs",
     "regression": "node tools/regression.mjs",
     "strip-comments": "node tools/strip-comments.mjs",
