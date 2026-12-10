@@ -386,6 +386,7 @@ export function createDock(root, { store, t, actions }) {
     render,
     closeVpMenu,
     animateDockTo: (target) => magnetic.animateDockTo(target),
+    isDragging: () => magnetic.isDragging(),
     destroy() {
       magnetic.destroy();
       unsub();

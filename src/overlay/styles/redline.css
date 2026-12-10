@@ -16,7 +16,6 @@
   --rl-font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
   --rl-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Obsidian Studio (Default) */
   --rl-bg: rgba(16, 18, 23, 0.94);
   --rl-bg-solid: #13151b;
   --rl-surface: #1b1e26;
@@ -162,9 +161,6 @@
   white-space: nowrap;
 }
 
-/* ============================================================
-   KEYFRAME ANIMATIONS
-   ============================================================ */
 @keyframes rl-enter-up {
   from { opacity: 0; transform: translateY(10px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -191,9 +187,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ============================================================
-   MAGNETIC DROPZONES & FULL-SIZE LANDING GHOST PREVIEW
-   ============================================================ */
 .rl-dropzones {
   position: fixed;
   inset: 0;
@@ -221,32 +214,37 @@
 
 .rl-dropzones.is-dragging .rl-drop-scrim {
   opacity: 1;
-}
-
-.rl-dock-tether {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  overflow: visible;
-  opacity: 0;
-  transition: opacity 140ms var(--rl-ease);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grabbing;
 }
 
 .rl-dock-tether-line {
-  stroke: var(--rl-ink);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 5;
-  stroke-linecap: round;
-  opacity: 0.72;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1.5px;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--rl-ink) 30%, transparent), color-mix(in srgb, var(--rl-ink) 82%, transparent));
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
 }
 
 .rl-dock-tether-dot {
-  fill: var(--rl-ink);
-  opacity: 0.9;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rl-ink);
+  opacity: 0;
+  will-change: transform, opacity;
+  pointer-events: none;
 }
 
-/* 6 quiet edge anchor rails — communicate all valid dock positions without clutter */
 .rl-dropzone {
   position: fixed;
   display: flex;
@@ -270,6 +268,8 @@
 
 .rl-dropzones.is-dragging .rl-dropzone {
   opacity: 0.85;
+  transition: none;
+  will-change: opacity;
 }
 
 .rl-dropzone.is-hot {
@@ -283,9 +283,7 @@
 .rl-dropzone[data-dock="top-left"]      { top: 26px; left: 32px; justify-content: flex-start; }
 .rl-dropzone[data-dock="top-right"]     { top: 26px; right: 32px; justify-content: flex-end; }
 
-/* Single morphing full-size landing silhouette (frosted glass preview) */
 .rl-dock-ghost {
-  --rl-magnet: 0;
   position: fixed;
   top: 0;
   left: 0;
@@ -298,16 +296,12 @@
   );
   backdrop-filter: blur(10px) saturate(140%);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--rl-ink) calc(18% + var(--rl-magnet) * 28%), transparent),
-    0 14px 36px -10px color-mix(in srgb, var(--rl-ink) calc(22% + var(--rl-magnet) * 30%), transparent),
+    0 0 0 1px color-mix(in srgb, var(--rl-ink) 34%, transparent),
+    0 14px 36px -10px color-mix(in srgb, var(--rl-ink) 38%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
   opacity: 0;
   will-change: transform, opacity;
-  transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 180ms var(--rl-ease),
-    box-shadow 180ms var(--rl-ease),
-    border-color 180ms var(--rl-ease);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms var(--rl-ease);
 }
 
 #rl-root[data-theme="light"] .rl-dock-ghost {
@@ -325,19 +319,14 @@
 
 .rl-dropzones.is-dragging .rl-dock-ghost {
   opacity: 1;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .rl-dock-ghost.is-instant {
   transition: none !important;
-}
-
-.rl-dock-ghost.is-slot-pulse {
-  animation: rl-ghost-pulse 240ms var(--rl-ease);
-}
-
-@keyframes rl-ghost-pulse {
-  0% { filter: brightness(1.18); }
-  100% { filter: brightness(1); }
 }
 
 .rl-ghost-corner {
@@ -409,9 +398,6 @@
   box-shadow: 0 4px 12px rgba(21, 23, 28, 0.12);
 }
 
-/* ============================================================
-   TWO-TIER STUDIO DRAFTING ISLAND (DOCK + ATTACHED RIBBON)
-   ============================================================ */
 .rl-dock-wrap {
   position: fixed;
   z-index: 60;
@@ -530,22 +516,25 @@
   z-index: 75;
 }
 
+.rl-dock-wrap.is-dragging-dock .rl-dock,
+.rl-dock-wrap.is-dragging-dock .rl-dock *,
+.rl-draw-wrap.is-dragging-dock .rl-draw-bar,
+.rl-draw-wrap.is-dragging-dock .rl-draw-bar * {
+  pointer-events: none;
+}
+
 .rl-dock-wrap.is-dragging-dock .rl-dock {
   cursor: grabbing;
+  background: var(--rl-bg-solid);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border-color: color-mix(in srgb, var(--rl-ink) 55%, var(--rl-border-strong));
-  box-shadow:
-    0 28px 64px -12px rgba(0, 0, 0, 0.76),
-    0 10px 24px -6px rgba(0, 0, 0, 0.5),
-    0 0 0 1px color-mix(in srgb, var(--rl-ink) 38%, transparent),
-    var(--rl-specular);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  transition: none;
 }
 
 #rl-root[data-theme="light"] .rl-dock-wrap.is-dragging-dock .rl-dock {
-  box-shadow:
-    0 26px 56px -12px rgba(17, 20, 28, 0.28),
-    0 8px 20px -6px rgba(17, 20, 28, 0.16),
-    0 0 0 1px color-mix(in srgb, var(--rl-ink) 38%, transparent),
-    var(--rl-specular);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
 }
 
 .rl-dock-wrap.is-dragging-dock .rl-grip {
@@ -708,7 +697,6 @@
   flex-shrink: 0;
 }
 
-/* Viewport Popover */
 .rl-vp-menu {
   position: fixed;
   z-index: 70;
@@ -749,7 +737,6 @@
   font-weight: 600;
 }
 
-/* Minimized Stealth Puck */
 .rl-puck {
   position: fixed;
   bottom: 18px;
@@ -778,9 +765,6 @@
   border-color: var(--rl-ink);
 }
 
-/* ============================================================
-   OPTICAL VIEWFINDER RETICLE, BOX-MODEL BANDS & MEASUREMENT GUIDES
-   ============================================================ */
 .rl-reticle-layer {
   position: fixed;
   inset: 0;
@@ -955,9 +939,6 @@
   place-items: center;
 }
 
-/* ============================================================
-   SCULPTED ARCHITECTURAL SPATIAL PINS, EDGE COMPASS & SPOTLIGHT
-   ============================================================ */
 .rl-pins-layer {
   position: fixed;
   inset: 0;
@@ -1098,9 +1079,6 @@
   transform: scale(1.04);
 }
 
-/* ============================================================
-   SHARED FLOATING CARDS (COMPOSER, PIN INSPECTOR, STYLE WORKBENCH)
-   ============================================================ */
 .rl-card {
   position: fixed;
   z-index: 65;
@@ -1238,7 +1216,6 @@
   background: rgba(21, 23, 28, 0.03);
 }
 
-/* Buttons */
 .rl-btn {
   height: 32px;
   padding: 0 12px;
@@ -1293,9 +1270,6 @@
   color: var(--rl-text);
 }
 
-/* ============================================================
-   COMPOSER SPECIFICS
-   ============================================================ */
 .rl-scope-row {
   display: flex;
   align-items: center;
@@ -1437,9 +1411,6 @@
   place-items: center;
 }
 
-/* ============================================================
-   PIN INSPECTOR (BREADCRUMBS, DIFFS, INLINE A11Y FIX)
-   ============================================================ */
 .rl-breadcrumbs {
   display: flex;
   flex-wrap: wrap;
@@ -1541,9 +1512,6 @@
   color: var(--rl-text-dim);
 }
 
-/* ============================================================
-   3-TAB STUDIO STYLE WORKBENCH + VISUAL BOX-MODEL DIAGRAM
-   ============================================================ */
 .rl-insp-toolbar {
   flex-shrink: 0;
   display: flex;
@@ -1716,7 +1684,6 @@
   accent-color: var(--rl-ink);
 }
 
-/* Interactive Visual CSS Box-Model Diagram */
 .rl-boxmodel {
   position: relative;
   border-radius: 10px;
@@ -1832,9 +1799,6 @@
   color: var(--rl-ink);
 }
 
-/* ============================================================
-   RIGHT-SIDE STUDIO DRAWERS (PIN LEDGER & A11Y AUDIT STUDIO)
-   ============================================================ */
 .rl-drawer {
   position: fixed;
   top: 16px;
@@ -2091,9 +2055,6 @@
   gap: 8px;
 }
 
-/* ============================================================
-   VECTOR DRAWING STUDIO
-   ============================================================ */
 .rl-draw-canvas {
   position: fixed;
   inset: 0;
@@ -2133,7 +2094,6 @@
 .rl-draw-wrap[data-dock="bottom-left"]   { bottom: 16px; left: 16px; align-items: flex-start; }
 .rl-draw-wrap[data-dock="bottom-right"]  { bottom: 16px; right: 16px; align-items: flex-end; }
 
-/* Non-overlapping offset when Draw bar shares the same edge as the Main Dock */
 .rl-draw-wrap[data-same-slot="true"][data-dock^="top-"]    { top: 108px; }
 .rl-draw-wrap[data-same-slot="true"][data-dock^="bottom-"] { bottom: 108px; }
 
@@ -2161,20 +2121,16 @@
 
 .rl-draw-wrap.is-dragging-dock .rl-draw-bar {
   cursor: grabbing;
+  background: var(--rl-bg-solid);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border-color: color-mix(in srgb, var(--rl-ink) 55%, var(--rl-border-strong));
-  box-shadow:
-    0 28px 64px -12px rgba(0, 0, 0, 0.76),
-    0 10px 24px -6px rgba(0, 0, 0, 0.5),
-    0 0 0 1px color-mix(in srgb, var(--rl-ink) 38%, transparent),
-    var(--rl-specular);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  transition: none;
 }
 
 #rl-root[data-theme="light"] .rl-draw-wrap.is-dragging-dock .rl-draw-bar {
-  box-shadow:
-    0 26px 56px -12px rgba(17, 20, 28, 0.28),
-    0 8px 20px -6px rgba(17, 20, 28, 0.16),
-    0 0 0 1px color-mix(in srgb, var(--rl-ink) 38%, transparent),
-    var(--rl-specular);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
 }
 
 .rl-draw-wrap.is-dragging-dock .rl-grip {
@@ -2305,9 +2261,6 @@
   font-weight: 600;
 }
 
-/* ============================================================
-   ONBOARDING TOUR & STACKED ACTION TOASTS
-   ============================================================ */
 .rl-tour-backdrop {
   position: fixed;
   inset: 0;
@@ -2390,7 +2343,6 @@
   text-overflow: ellipsis;
 }
 
-/* Interactive Hyperframes Preview Stage */
 .rl-tour-stage-shell {
   border-radius: 13px;
   border: 1px solid var(--rl-border-strong);
@@ -2415,7 +2367,6 @@
   user-select: none;
 }
 
-/* Chapter 01: Pin & Context */
 .rl-hf-mock-card {
   position: absolute;
   left: 22px;
@@ -2619,7 +2570,6 @@
   z-index: 5;
 }
 
-/* Chapter 02: Style Workbench & Box-Model Scrub */
 .rl-hf-scene-style,
 .rl-hf-scene-audit,
 .rl-hf-scene-handoff {
@@ -2782,7 +2732,6 @@
   color: #38bdf8;
 }
 
-/* Chapter 03: Live A11y Fix & 3-Point Vector */
 .rl-hf-ratio-pill {
   padding: 2px 6px;
   border-radius: 5px;
@@ -2916,7 +2865,6 @@
   pointer-events: none;
 }
 
-/* Chapter 04: Magnetic Dock & Handoff */
 .rl-hf-dock-stage {
   position: relative;
   overflow: hidden;
@@ -3014,7 +2962,6 @@
   white-space: pre-wrap;
 }
 
-/* Transport Bar & Chapter Tabs */
 .rl-tour-transport {
   display: flex;
   align-items: center;
@@ -3211,9 +3158,6 @@
   font-weight: 600;
 }
 
-/* ============================================================
-   RESPONSIVE & REDUCED MOTION
-   ============================================================ */
 @media (max-width: 680px) {
   .rl-grip,
   .rl-divider,
@@ -3299,6 +3243,13 @@
     gap: 5px;
     row-gap: 6px;
     padding: 6px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #rl-root .rl-dock-wrap.is-dragging-dock .rl-dock-inner,
+  #rl-root .rl-draw-wrap.is-dragging-dock .rl-draw-inner {
+    transition: transform 12ms linear;
   }
 }
 

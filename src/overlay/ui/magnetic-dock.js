@@ -3,8 +3,6 @@ import { TOOLBAR_DOCKS } from "../core/store.js";
 import { computeDockRect, pickBestDock, stepDockTilt } from "../core/geometry.js";
 import { createFrameScheduler } from "../core/raf.js";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
-
 const DOCK_LABEL_KEYS = {
   "top-left": ["mainToolbarDockTopLeft", "Top left"],
   "top-center": ["mainToolbarDockTopCenter", "Top center"],
@@ -22,11 +20,6 @@ function prefersReducedMotion() {
   );
 }
 
-/**
- * Shared magnetic drag, frosted full-size landing preview, dashed tether,
- * velocity tilt, Escape cancel, double-click recenter, and FLIP spring settle
- * controller used by both the main Atelier Dock and the Draw Studio toolbar.
- */
 export function createMagneticDockController(
   root,
   {
@@ -46,16 +39,10 @@ export function createMagneticDockController(
   const dropScrim = el("div", { class: "rl-drop-scrim" });
   dropzones.appendChild(dropScrim);
 
-  const tetherSvg = document.createElementNS(SVG_NS, "svg");
-  tetherSvg.setAttribute("class", "rl-dock-tether");
-  const tetherLine = document.createElementNS(SVG_NS, "line");
-  tetherLine.setAttribute("class", "rl-dock-tether-line");
-  const tetherEndDot = document.createElementNS(SVG_NS, "circle");
-  tetherEndDot.setAttribute("class", "rl-dock-tether-dot");
-  tetherEndDot.setAttribute("r", "3.5");
-  tetherSvg.appendChild(tetherLine);
-  tetherSvg.appendChild(tetherEndDot);
-  dropzones.appendChild(tetherSvg);
+  const tetherLine = el("div", { class: "rl-dock-tether-line" });
+  const tetherEndDot = el("div", { class: "rl-dock-tether-dot" });
+  dropzones.appendChild(tetherLine);
+  dropzones.appendChild(tetherEndDot);
 
   const zoneMap = new Map();
   for (const pos of TOOLBAR_DOCKS) {
@@ -85,6 +72,7 @@ export function createMagneticDockController(
   let dragging = false;
   let settleTimer = null;
   let landedTimer = null;
+  let settleEndHandler = null;
   let activeDragCleanup = null;
 
   function dockLabelText(pos) {
@@ -107,6 +95,10 @@ export function createMagneticDockController(
   }
 
   function cancelSettleTimers() {
+    if (settleEndHandler) {
+      inner.removeEventListener("transitionend", settleEndHandler);
+      settleEndHandler = null;
+    }
     if (settleTimer) {
       clearTimeout(settleTimer);
       settleTimer = null;
@@ -169,12 +161,14 @@ export function createMagneticDockController(
     inner.style.transform = "translate3d(0, 0, 0) scale(1)";
 
     let finished = false;
+    let thisSettleTimer = null;
     const finish = () => {
       if (finished) return;
       finished = true;
       inner.removeEventListener("transitionend", onEnd);
-      if (settleTimer) {
-        clearTimeout(settleTimer);
+      if (settleEndHandler === onEnd) settleEndHandler = null;
+      if (settleTimer === thisSettleTimer) {
+        clearTimeout(thisSettleTimer);
         settleTimer = null;
       }
       inner.style.transition = "";
@@ -187,7 +181,9 @@ export function createMagneticDockController(
       if (ev.target === inner && ev.propertyName === "transform") finish();
     };
     inner.addEventListener("transitionend", onEnd);
-    settleTimer = setTimeout(finish, duration + 60);
+    settleEndHandler = onEnd;
+    thisSettleTimer = setTimeout(finish, duration + 60);
+    settleTimer = thisSettleTimer;
   }
 
   function animateDockTo(targetDock = defaultDock) {
@@ -224,12 +220,14 @@ export function createMagneticDockController(
     let pointerY = startY;
     let prevPointerX = startX;
     let tiltDeg = 0;
-    const dragScheduler = createFrameScheduler(renderDragFrame, 60);
+    const dragScheduler = createFrameScheduler(renderDragFrame, 75);
 
-    function positionGhost(rect, dockPos, strength, instant = false) {
+    let lastTetherAlpha = "";
+    let lastTetherDotTransform = "";
+
+    function positionGhost(rect, dockPos, instant = false) {
       ghost.style.width = `${rect.width}px`;
       ghost.style.height = `${rect.height}px`;
-      ghost.style.setProperty("--rl-magnet", String(strength));
       ghost.dataset.dock = dockPos;
       ghostLabel.textContent = dockLabelText(dockPos);
       if (instant) {
@@ -245,16 +243,23 @@ export function createMagneticDockController(
     function updateTether(fromCx, fromCy, toRect) {
       const toCx = toRect.left + toRect.width / 2;
       const toCy = toRect.top + toRect.height / 2;
-      const dist = Math.hypot(toCx - fromCx, toCy - fromCy);
+      const dx = toCx - fromCx;
+      const dy = toCy - fromCy;
+      const dist = Math.hypot(dx, dy);
       const alpha = Math.max(0, Math.min(0.68, (dist - 36) / 140));
-      tetherSvg.style.opacity = alpha.toFixed(2);
-      if (alpha > 0.01) {
-        tetherLine.setAttribute("x1", String(Math.round(fromCx)));
-        tetherLine.setAttribute("y1", String(Math.round(fromCy)));
-        tetherLine.setAttribute("x2", String(Math.round(toCx)));
-        tetherLine.setAttribute("y2", String(Math.round(toCy)));
-        tetherEndDot.setAttribute("cx", String(Math.round(toCx)));
-        tetherEndDot.setAttribute("cy", String(Math.round(toCy)));
+      const opacity = alpha.toFixed(2);
+      if (opacity !== lastTetherAlpha) {
+        lastTetherAlpha = opacity;
+        tetherLine.style.opacity = opacity;
+        tetherEndDot.style.opacity = opacity;
+      }
+      if (alpha <= 0.01) return;
+
+      tetherLine.style.transform = `translate3d(${fromCx.toFixed(1)}px, ${fromCy.toFixed(1)}px, 0) rotate(${Math.atan2(dy, dx).toFixed(4)}rad) scaleX(${dist.toFixed(1)})`;
+      const dotTransform = `translate3d(${(toCx - 3.5).toFixed(1)}px, ${(toCy - 3.5).toFixed(1)}px, 0)`;
+      if (dotTransform !== lastTetherDotTransform) {
+        lastTetherDotTransform = dotTransform;
+        tetherEndDot.style.transform = dotTransform;
       }
     }
 
@@ -269,11 +274,11 @@ export function createMagneticDockController(
 
       wrap.classList.remove("is-settling-dock");
       wrap.classList.add("is-dragging-dock");
-      inner.style.transition = "none";
+      inner.style.transition = prefersReducedMotion() ? "none" : "";
 
       const vp = { width: window.innerWidth, height: window.innerHeight };
       bestRect = adjustedDockRect(startDock, barSize, vp);
-      positionGhost(bestRect, startDock, 1, true);
+      positionGhost(bestRect, startDock, true);
       for (const [pos, node] of zoneMap.entries()) {
         node.classList.toggle("is-hot", pos === bestDock);
       }
@@ -324,14 +329,11 @@ export function createMagneticDockController(
       const scale = prefersReducedMotion() ? 1 : 1.024 - pullFactor * 0.06;
       inner.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotate(${tiltDeg.toFixed(2)}deg)`;
 
-      positionGhost(bestRect, bestDock, magnetStrength, false);
       if (dockChanged) {
+        positionGhost(bestRect, bestDock);
         for (const [pos, node] of zoneMap.entries()) {
           node.classList.toggle("is-hot", pos === bestDock);
         }
-        ghost.classList.remove("is-slot-pulse");
-        void ghost.offsetWidth;
-        ghost.classList.add("is-slot-pulse");
       }
 
       updateTether(pulledLeft + barSize.width / 2, pulledTop + barSize.height / 2, bestRect);
@@ -352,7 +354,6 @@ export function createMagneticDockController(
         dragScheduler.cancel();
         return;
       }
-      // flush commits the final pointer position before measuring; cancel after because flush can re-arm the loop
       if (commit) dragScheduler.flush();
 
       const dropRect = barEl.getBoundingClientRect();
@@ -363,8 +364,8 @@ export function createMagneticDockController(
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
       dropzones.classList.remove("is-dragging");
-      tetherSvg.style.opacity = "0";
-      ghost.classList.remove("is-slot-pulse");
+      tetherLine.style.opacity = "0";
+      tetherEndDot.style.opacity = "0";
       for (const node of zoneMap.values()) node.classList.remove("is-hot");
 
       const finalDock = commit ? bestDock : startDock;
