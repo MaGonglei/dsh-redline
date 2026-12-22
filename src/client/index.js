@@ -4785,16 +4785,30 @@
               ctx.slots.register({ name: "conversation.input.dock", id: "dsh-redline", order: 5, inject: (sessionId) => ({ sessionId }) }, PendingCommentsCard)
             );
 
+            let disposeUserMessage;
+            let disposeNode;
             try {
-              const disposeUserMessage = ctx.uiConversation.events.register(redlineUserMessageDefinition());
-              if (typeof disposeUserMessage === "function" && typeof ctx.effect === "function") {
-                ctx.effect(() => disposeUserMessage, "dsh-redline: chat user message definition");
-              }
-              const dispose = ctx.uiConversation.events.register(redlineNodeDefinition());
-              if (typeof dispose === "function" && typeof ctx.effect === "function") {
-                ctx.effect(() => dispose, "dsh-redline: chat node definition");
+              disposeUserMessage = ctx.uiConversation.events.register(redlineUserMessageDefinition());
+              disposeNode = ctx.uiConversation.events.register(redlineNodeDefinition());
+              if (typeof ctx.effect === "function") {
+                if (typeof disposeUserMessage === "function") {
+                  const cleanupUserMessage = disposeUserMessage;
+                  ctx.effect(() => cleanupUserMessage, "dsh-redline: chat user message definition");
+                  disposeUserMessage = undefined;
+                }
+                if (typeof disposeNode === "function") {
+                  const cleanupNode = disposeNode;
+                  ctx.effect(() => cleanupNode, "dsh-redline: chat node definition");
+                  disposeNode = undefined;
+                }
               }
             } catch (error) {
+              if (typeof disposeNode === "function") {
+                try { disposeNode(); } catch {}
+              }
+              if (typeof disposeUserMessage === "function") {
+                try { disposeUserMessage(); } catch {}
+              }
               report({ kind: "diag", detail: `conversation node registration failed: ${String(error).slice(0, 140)}` });
             }
             ctx.slots.inject("conversation.chat.node", () =>

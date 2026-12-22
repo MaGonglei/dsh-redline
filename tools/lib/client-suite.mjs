@@ -4669,11 +4669,17 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
       Array.isArray(module.inject) && module.inject.includes("uiConversation") && module.inject.includes("slots"),
       JSON.stringify(module.inject));
 
-    harness.check("the definition registration keeps its disposer in an effect", clientApi.effects.some((entry) => typeof entry.fn === "function" && entry.label === "dsh-redline: chat node definition"), JSON.stringify(clientApi.effects.map((entry) => entry.label)));
+    harness.check("the definition registration keeps its disposer in an effect",
+      clientApi.effects.some((entry) => typeof entry.fn === "function" && entry.label === "dsh-redline: chat node definition")
+      && clientApi.effects.some((entry) => typeof entry.fn === "function" && entry.label === "dsh-redline: chat user message definition"),
+      JSON.stringify(clientApi.effects.map((entry) => entry.label)));
 
-    const definition = registeredDefinitions[0];
-    harness.check("the client registers one chat node definition", registeredDefinitions.length === 1 && definition !== undefined, `count=${registeredDefinitions.length}`);
-    if (definition !== undefined) {
+    const userMessageDefinition = registeredDefinitions.find((entry) => entry.kind === "dsh-redline-annotations:user-message");
+    const definition = registeredDefinitions.find((entry) => entry.kind === "dsh-redline-annotations");
+    harness.check("the client registers the chat node and user-message anchor definitions",
+      registeredDefinitions.length === 2 && definition !== undefined && userMessageDefinition !== undefined,
+      `count=${registeredDefinitions.length}`);
+    if (definition !== undefined && userMessageDefinition !== undefined) {
       const builtinKinds = ["user", "steering", "context", "command", "compaction", "turn-error", "turn-max-tokens", "unknown", "assistant-step", "tool-call", "manual-compaction", "model-retry", "turn-tail", "system-prompt", "turn-process", "turn-trigger", "input-message", "developer-message"];
       harness.check("the definition claims the Redline event",
         definition.kind === "dsh-redline-annotations" && definition.target === "chat"
@@ -4691,11 +4697,12 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
         definition.match({ type: "user/message", data: { id: "m4", source: { kind: "dsh-redline" }, surfaceOp: "append" } }) === null
         && definition.match({ type: "user/message", surfaceOp: "append", data: { id: "m4", source: { kind: "dsh-redline" } } }) !== null);
       harness.check("the definition builds a view node for the matched event", (() => {
-        definition.match({ type: "user/message", surfaceOp: "append", seq: 5, data: { id: "m0", source: { kind: "user" } } });
+        const userEvent = { type: "user/message", surfaceOp: "append", seq: 5, data: { id: "m0", source: { kind: "user" } } };
+        const userState = userMessageDefinition.start({}, { event: userEvent, role: "start" });
         const event = { type: "user/message", surfaceOp: "append", seq: 7, data: { id: "m1", source: { kind: "dsh-redline", form: "snapshot", pageTitle: "Demo", pins: [{ tag: "h1", selector: "body h1", comment: "make it bigger", screenshotPath: "1700000000-abcd1234.png" }] } } };
         const match = { event, role: "start", location: { kind: "unresolved" } };
         const context = { key: "test-key", kind: definition.kind, id: "m1", matches: [match], start: match, state: undefined, current: new Map() };
-        const state = definition.start(context, match, { previous: () => undefined });
+        const state = definition.start(context, match, { previous: (kind) => (kind === userMessageDefinition.kind ? { state: userState } : undefined) });
         context.state = state;
         definition.update(context, match);
         const node = definition.buildViewNode(context);
@@ -4706,11 +4713,12 @@ return { apply: applyForceStates, clear: clearForceStates, force: (pseudo) => fo
           && Array.isArray(node.data.pins) && node.data.pins[0]?.comment === "make it bigger";
       })(), "buildViewNode did not produce the expected node");
       harness.check("the card anchors before the user message it belongs to", (() => {
-        definition.match({ type: "user/message", surfaceOp: "append", seq: 40, data: { id: "m-user", source: { kind: "user" } } });
+        const userEvent = { type: "user/message", surfaceOp: "append", seq: 40, data: { id: "m-user", source: { kind: "user" } } };
+        const userState = userMessageDefinition.start({}, { event: userEvent, role: "start" });
         const event = { type: "user/message", surfaceOp: "append", seq: 42, data: { id: "m-card", source: { kind: "dsh-redline", pins: [] } } };
         const match = { event, role: "start", location: { kind: "step", turn: { turn: 1 }, step: { turn: 1, step: 1 } } };
         const context = { key: "placement-key", kind: definition.kind, id: "m-card", matches: [match], start: match, state: undefined, current: new Map() };
-        context.state = definition.start(context, match, { previous: () => undefined });
+        context.state = definition.start(context, match, { previous: (kind) => (kind === userMessageDefinition.kind ? { state: userState } : undefined) });
         definition.update(context, match);
         const node = definition.buildViewNode(context);
         return node !== null && node !== undefined && node.anchorSeq === 39.5 && node.groupTree === "exchange";
