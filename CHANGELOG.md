@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.17.1] - 2026-12-22
+
 ### Fixed
 
-- **An annotation card stays next to the message it belongs to when the conversation replays.** The card used to read the most recently matched human message from a shared module-level counter; when a turn boundary or an older-history prepend replayed the conversation, that counter had moved on, so an early annotation card could slide down below a later reply (or, after another session with larger sequence numbers, to the bottom of the transcript). It now reads the human message before its own snapshot through the conversation engine's backward reader, which also records a dependency so the anchor is recomputed when older history arrives. Thanks to @MaGonglei for the fix. ([#16](https://github.com/klaus-2/dsh-redline/pull/16))
+- **An annotation card stays next to the message it belongs to when the conversation replays.** The card used to read the most recently matched human message from a shared module-level counter; when a turn boundary or an older-history prepend replayed the conversation, that counter had moved on, so an early annotation card could slide down below a later reply (or, after another session with larger sequence numbers, to the bottom of the transcript). It now reads the human message before its own snapshot through the conversation engine's backward reader, which also records a dependency so the anchor is recomputed when older history arrives, and rolls back registered chat definitions if a later registration or effect call fails during startup. Thanks to @MaGonglei for the fix. ([`0bddd44`](https://github.com/klaus-2/dsh-redline/commit/0bddd44), [`1fe06c2`](https://github.com/klaus-2/dsh-redline/commit/1fe06c2), [#16](https://github.com/klaus-2/dsh-redline/pull/16))
 
 ## [1.17.0] - 2026-12-19
 
