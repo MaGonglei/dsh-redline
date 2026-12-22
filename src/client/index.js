@@ -3867,7 +3867,24 @@
         }));
     }
 
-    let lastUserMessageSeq = null;
+    const USER_MESSAGE_KIND = NODE_KIND + ":user-message";
+    function redlineUserMessageDefinition() {
+      return {
+        kind: USER_MESSAGE_KIND,
+        match(event) {
+          if (event?.type !== "user/message") return null;
+          if (event?.surfaceOp !== "append") return null;
+          if (event.data?.source?.kind !== "user") return null;
+          return { id: String(event.data.id), role: "start" };
+        },
+        start(_context, match) {
+          return { seq: typeof match.event?.seq === "number" ? match.event.seq : null };
+        },
+        update(context) {
+          return context.state;
+        }
+      };
+    }
     function redlineNodeDefinition() {
       return {
         kind: NODE_KIND,
@@ -3875,18 +3892,23 @@
         match(event) {
           if (event?.type !== "user/message") return null;
           if (event?.surfaceOp !== "append") return null;
-          if (event.data?.source?.kind === "user" && typeof event.seq === "number") lastUserMessageSeq = event.seq;
           if (event.data?.source?.kind !== ID) return null;
           return { id: String(event.data.id), role: "start", exclusive: true };
         },
-        start(_context, match) {
+        start(_context, match, reader) {
           const source = match.event?.data?.source;
+          // Read the human message before this snapshot through the engine's
+          // backward reader (which records a dependency). A shared "last user
+          // message" value went stale when a turn boundary or a history prepend
+          // replayed start(), moving old cards below later replies.
+          const previousUser = typeof reader?.previous === "function" ? reader.previous(USER_MESSAGE_KIND) : undefined;
+          const userSeq = typeof previousUser?.state?.seq === "number" ? previousUser.state.seq : null;
           return {
             pins: cardPins(source?.pins),
             pageTitle: typeof source?.pageTitle === "string" ? source.pageTitle : "",
             screenshotPath: typeof source?.screenshotPath === "string" ? (source.screenshotPath.split(/[\\/]/).pop() ?? "").replace(/[^A-Za-z0-9._-]/g, "") : "",
             sections: cardSections(source?.sections),
-            userSeq: lastUserMessageSeq
+            userSeq
           };
         },
         update(context) {
@@ -4764,6 +4786,10 @@
             );
 
             try {
+              const disposeUserMessage = ctx.uiConversation.events.register(redlineUserMessageDefinition());
+              if (typeof disposeUserMessage === "function" && typeof ctx.effect === "function") {
+                ctx.effect(() => disposeUserMessage, "dsh-redline: chat user message definition");
+              }
               const dispose = ctx.uiConversation.events.register(redlineNodeDefinition());
               if (typeof dispose === "function" && typeof ctx.effect === "function") {
                 ctx.effect(() => dispose, "dsh-redline: chat node definition");

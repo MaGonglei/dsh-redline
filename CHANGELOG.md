@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **An annotation card stays next to the message it belongs to when the conversation replays.** The card used to read the most recently matched human message from a shared module-level counter; when a turn boundary or an older-history prepend replayed the conversation, that counter had moved on, so an early annotation card could slide down below a later reply (or, after another session with larger sequence numbers, to the bottom of the transcript). It now reads the human message before its own snapshot through the conversation engine's backward reader, which also records a dependency so the anchor is recomputed when older history arrives.
+
 ## [1.17.0] - 2026-12-19
 
 ### Added
